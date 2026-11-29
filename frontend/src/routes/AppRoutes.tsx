@@ -16,6 +16,7 @@ import { PengeluaranPage } from '../pages/pengeluaran/PengeluaranPage';
 import { TambahPengeluaranPage } from '../pages/pengeluaran/TambahPengeluaranPage';
 import { PiutangPage } from '../pages/piutang/PiutangPage';
 import { RiwayatTransaksiPage } from '../pages/transaksi/RiwayatTransaksiPage';
+import { SystemHealthPage } from '../pages/health/SystemHealthPage';
 
 /** Rute mengikuti TSD 3.1 (Screen Inventory). */
 export function AppRoutes() {
@@ -38,6 +39,7 @@ export function AppRoutes() {
               <Route path="/pengeluaran/tambah" element={<TambahPengeluaranPage />} />
               <Route path="/laporan/laba-rugi" element={<LabaRugiPage />} />
               <Route path="/laporan/ekspor" element={<EksporLaporanPage />} />
+              <Route path="/health" element={<SystemHealthPage />} />
             </Route>
           </Route>
 

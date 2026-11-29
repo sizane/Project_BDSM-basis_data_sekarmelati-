@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../middlewares/authenticate';
+import { getSystemHealth } from '../modules/health/health.controller';
 import adminRoutes from '../modules/admin/admin.routes';
 import authRoutes from '../modules/auth/auth.routes';
 import pesananRoutes from '../modules/pesanan/pesanan.routes';
@@ -29,5 +30,6 @@ router.use('/pengeluaran', authenticate, pengeluaranRoutes);
 router.use('/laporan', authenticate, laporanRoutes);
 // TSD 3.2 menulis /admin/audit-logs, TSD 3.3 menulis /audit-logs: keduanya masuk.
 router.use(['/audit-logs', '/admin/audit-logs'], authenticate, auditRoutes);
+router.get('/health', getSystemHealth);
 
 export default router;

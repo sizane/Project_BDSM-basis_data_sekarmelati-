@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { SystemHealthWidget } from '../ui/SystemHealthWidget';
 
 const linkClass = ({ isActive }: { isActive: boolean }) => `nav-item ${isActive ? 'active' : ''}`;
 
@@ -14,6 +15,7 @@ export function MainLayout() {
 
   return (
     <div className="app-container">
+      {/* Sidebar Navigasi Murni */}
       <aside className="sidebar no-print">
         <div className="sidebar-header">
           <h2>Sekar Melati</h2>
@@ -36,6 +38,7 @@ export function MainLayout() {
         </nav>
       </aside>
 
+      {/* Area Konten Utama */}
       <main className="main-content">
         <header className="topbar no-print">
           <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Sistem Keuangan CV Sekar Melati</div>
@@ -49,6 +52,9 @@ export function MainLayout() {
           <Outlet />
         </div>
       </main>
+
+      {/* Widget Health Floating di Pojok Kiri Bawah */}
+      <SystemHealthWidget />
     </div>
   );
 }
