@@ -1,129 +1,77 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api } from '../../services/api';
-import type { ApiResponse, PesananSummary } from '../../types/api';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Pagination } from '../../components/ui/Pagination';
+import { StatusBadge } from '../../components/ui/Badges';
+import { StateRow } from '../../components/ui/StateRow';
+import { useApiGet } from '../../hooks/useApiGet';
+import { formatRupiah, formatTanggal } from '../../lib/format';
+import type { PesananSummary } from '../../types/api';
 
-export const PesananListPage: React.FC = () => {
-  const [items, setItems] = useState<PesananSummary[]>([]);
+export function PesananListPage() {
+  const navigate = useNavigate();
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const [meta, setMeta] = useState({ total: 0, last_page: 1 });
-  const [loading, setLoading] = useState(false);
 
-  const fetchPesanan = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get<ApiResponse<PesananSummary[]>>('/pesanan', {
-        params: { search, status_pesanan: status || undefined, page, per_page: 15 },
-      });
-      setItems(res.data.data);
-      if (res.data.meta) {
-        setMeta({ total: res.data.meta.total, last_page: res.data.meta.last_page });
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data, meta, loading, error, reload } = useApiGet<PesananSummary[]>('/pesanan', {
+    search, status_pesanan: status, page, per_page: 15,
+  });
+  const rows = data ?? [];
 
-  useEffect(() => {
-    fetchPesanan();
-  }, [page, status]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const onSearch = (e: FormEvent) => {
     e.preventDefault();
     setPage(1);
-    fetchPesanan();
+    setSearch(searchInput.trim());
   };
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h2>Daftar Pesanan & Piutang</h2>
-        <Link to="/pesanan/baru" className="btn btn-primary">
-          + Tambah Pesanan Baru
-        </Link>
+      <div className="page-header">
+        <h2>Daftar Pesanan</h2>
+        <Link to="/pesanan/tambah" className="btn btn-primary">Tambah pesanan</Link>
       </div>
 
-      <div className="card" style={{ padding: '1rem' }}>
-        <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '1rem' }}>
-          <input
-            type="text"
-            className="form-input"
-            placeholder="Cari pelanggan atau no. pesanan..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <select className="form-select" style={{ width: '200px' }} value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Semua Status</option>
-            <option value="Belum Lunas">Belum Lunas</option>
-            <option value="Lunas">Lunas</option>
-          </select>
-          <button type="submit" className="btn btn-secondary">Cari</button>
-        </form>
-      </div>
+      <form className="card filters" onSubmit={onSearch} role="search">
+        <input type="search" className="form-input" placeholder="Cari nama pelanggan atau no. pesanan"
+          aria-label="Cari pesanan" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+        <select className="form-select filter-select" aria-label="Filter status" value={status}
+          onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+          <option value="">Semua status</option>
+          <option value="Belum Lunas">Belum Lunas</option>
+          <option value="Lunas">Lunas</option>
+        </select>
+        <button type="submit" className="btn btn-secondary">Cari</button>
+      </form>
 
-      <div className="table-container card" style={{ padding: 0 }}>
+      <div className="table-container card flush">
         <table className="data-table">
           <thead>
             <tr>
-              <th>No. Pesanan</th>
-              <th>Pelanggan</th>
-              <th>Tenggat</th>
-              <th>Harga Total</th>
-              <th>Dibayar</th>
-              <th>Sisa Piutang</th>
-              <th>Status</th>
-              <th>Aksi</th>
+              <th>No. pesanan</th><th>Pelanggan</th><th>Tanggal masuk</th><th>Tenggat</th>
+              <th className="num">Total</th><th className="num">Dibayar</th><th className="num">Sisa</th><th>Status</th>
             </tr>
           </thead>
           <tbody>
-            {loading ? (
-              <tr><td colSpan={8} style={{ textAlign: 'center' }}>Memuat data...</td></tr>
-            ) : items.length === 0 ? (
-              <tr><td colSpan={8} style={{ textAlign: 'center' }}>Belum ada data pesanan.</td></tr>
-            ) : (
-              items.map((row) => (
-                <tr key={row.pesanan_id}>
-                  <td><strong>{row.no_pesanan}</strong></td>
-                  <td>{row.nama_customer}</td>
-                  <td>{row.tenggat}</td>
-                  <td>Rp {row.harga_total.toLocaleString('id-ID')}</td>
-                  <td>Rp {row.total_dibayar.toLocaleString('id-ID')}</td>
-                  <td style={{ color: row.sisa_piutang > 0 ? 'var(--danger-text)' : 'inherit', fontWeight: row.sisa_piutang > 0 ? 600 : 400 }}>
-                    Rp {row.sisa_piutang.toLocaleString('id-ID')}
-                  </td>
-                  <td>
-                    <span className={`badge ${row.status_pesanan === 'Lunas' ? 'badge-lunas' : 'badge-belum-lunas'}`}>
-                      {row.status_pesanan}
-                    </span>
-                  </td>
-                  <td>
-                    <Link to={`/pesanan/${row.pesanan_id}`} className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem' }}>
-                      Detail
-                    </Link>
-                  </td>
-                </tr>
-              ))
-            )}
+            <StateRow cols={8} loading={loading} error={error} onRetry={reload}
+              isEmpty={rows.length === 0} emptyText="Belum ada data pesanan." />
+            {!loading && !error && rows.map((row) => (
+              <tr key={row.pesanan_id} className="row-link" onClick={() => navigate(`/pesanan/${row.pesanan_id}`)}>
+                <td><Link to={`/pesanan/${row.pesanan_id}`} onClick={(e) => e.stopPropagation()}><strong>{row.no_pesanan}</strong></Link></td>
+                <td>{row.nama_customer}</td>
+                <td>{formatTanggal(row.tanggal_masuk)}</td>
+                <td>{formatTanggal(row.tenggat)}</td>
+                <td className="num">{formatRupiah(row.harga_total)}</td>
+                <td className="num">{formatRupiah(row.total_dibayar)}</td>
+                <td className={`num ${row.sisa_piutang > 0 ? 'text-danger' : ''}`}>{formatRupiah(row.sisa_piutang)}</td>
+                <td><StatusBadge status={row.status_pesanan} /></td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
 
-      <div className="pagination">
-        <span>Total: {meta.total} pesanan</span>
-        <div>
-          <button className="btn btn-secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} style={{ marginRight: '0.5rem' }}>
-            Sebelumnya
-          </button>
-          <span>{page} / {meta.last_page}</span>
-          <button className="btn btn-secondary" disabled={page >= meta.last_page} onClick={() => setPage((p) => p + 1)} style={{ marginLeft: '0.5rem' }}>
-            Selanjutnya
-          </button>
-        </div>
-      </div>
+      <Pagination meta={meta} page={page} onPage={setPage} label="pesanan" />
     </div>
   );
-};
+}

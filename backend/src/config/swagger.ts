@@ -1,5 +1,8 @@
 /** Spesifikasi OpenAPI 3.0 untuk Swagger UI di /api-docs. */
 
+import { response } from "express";
+import { summary } from "../modules/dashboard/dashboard.controller";
+
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const errorResponse = (description: string) => ({
   description,
@@ -248,6 +251,15 @@ export const swaggerSpec = {
           ...pagination,
         ],
         responses: { 200: okList('OK', { type: 'object' }), 401: e401, 403: e403, 422: e422 },
+      },
+    },
+    '/health': {
+      get: {
+        tags: ['BPJS'], summary: 'Cek kesehatan sistem',
+        parameters: [
+          q('sehat', { type: "string", example: 'alhamdulliah' })
+        ],
+        responses: { 200: ok('Berhasil di cek') }
       },
     },
   },

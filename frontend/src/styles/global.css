@@ -293,6 +293,85 @@ body {
   align-items: center;
   margin-top: 1rem;
 }
+/* ===== Tambahan: halaman, form, status, responsif, cetak ===== */
+a { color: var(--primary); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+.page-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.page-subtitle, .muted { color: var(--text-secondary); font-size: 0.875rem; }
+.small { font-size: 0.8rem; }
+.toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+.text-danger { color: var(--danger-text); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table th.num { text-align: right; }
+
+.btn-sm { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
+.btn-block { width: 100%; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-secondary:hover:not(:disabled) { background-color: #cbd5e1; }
+
+.alert-success { background: var(--status-lunas-bg); color: var(--status-lunas-text); border: 1px solid #86efac; }
+.alert-info { background: var(--level-rendah-bg); color: var(--level-rendah-text); border: 1px solid #7dd3fc; }
+
+.card.flush { padding: 0; }
+.filters { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; padding: 1rem; }
+.filters .form-input { flex: 1 1 240px; width: auto; }
+.filter-select { width: 220px; }
+
+.form-card { max-width: 860px; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; }
+.form-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.form-textarea { resize: vertical; font-family: inherit; }
+.form-hint { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.3rem; }
+.form-error { font-size: 0.8rem; color: var(--danger-text); margin-top: 0.3rem; }
+.form-input[aria-invalid='true'], .form-select[aria-invalid='true'] { border-color: var(--danger-text); }
+
+.money-input { display: flex; align-items: center; gap: 0.5rem; flex: 1; }
+.money-input span { color: var(--text-secondary); font-size: 0.9rem; }
+.inline-field { display: flex; gap: 0.75rem; align-items: flex-start; }
+
+.summary-box { background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius); padding: 0.9rem 1rem; margin-bottom: 1.25rem; display: grid; gap: 0.4rem; }
+.summary-box div, .kv div { display: flex; justify-content: space-between; gap: 1rem; }
+.summary-box dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.kv { display: grid; gap: 0.35rem; margin-top: 0.4rem; font-size: 0.9rem; }
+.kv dt { color: var(--text-secondary); }
+.kv dd { font-weight: 600; text-align: right; }
+
+.stat-link { text-decoration: none; color: inherit; display: block; }
+.stat-link:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+.stat-small { font-size: 1.1rem; }
+
+.state-cell { text-align: center; color: var(--text-secondary); padding: 1.5rem 1rem !important; }
+.state-error { color: var(--danger-text); }
+.row-link { cursor: pointer; }
+.detail-row td { background: #f8fafc; }
+.detail-row pre { margin: 0.25rem 0 0.75rem; padding: 0.6rem 0.8rem; background: #fff; border: 1px solid var(--border-color); border-radius: var(--radius); font-size: 0.8rem; overflow-x: auto; }
+
+.login-page { display: flex; min-height: 100vh; align-items: center; justify-content: center; background: var(--bg-main); padding: 1rem; }
+.login-card { width: 100%; max-width: 400px; padding: 2rem; margin: 0; }
+.login-title { text-align: center; color: var(--primary); font-size: 1.5rem; margin-bottom: 0.5rem; }
+.login-subtitle { text-align: center; color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem; }
+
+@media (max-width: 900px) {
+  .app-container { flex-direction: column; }
+  .sidebar { width: 100%; }
+  .sidebar-nav { flex-direction: row; flex-wrap: wrap; padding: 0.5rem; }
+  .nav-item { padding: 0.5rem 0.9rem; }
+  .nav-item:hover, .nav-item.active { border-left: none; border-bottom: 3px solid var(--primary-hover); }
+  .topbar { padding: 0 1rem; height: auto; min-height: 56px; flex-wrap: wrap; gap: 0.5rem; }
+  .content-body { padding: 1rem; }
+  .form-row, .form-row.three, .form-row.four { grid-template-columns: 1fr; }
+}
+
+@media print {
+  .no-print, .sidebar, .topbar { display: none !important; }
+  body { background: #fff; }
+  .main-content, .content-body { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+  .card { box-shadow: none; break-inside: avoid; }
+  .nota-print-only { display: block !important; }
+}
 
 /* Nota Print Format (Klasik) */
 .nota-print-only {
@@ -472,27 +551,4 @@ body {
 
 .nota-sign-space {
   height: 42px;
-}
-
-@media print {
-  body {
-    background: #ffffff;
-  }
-
-  .sidebar,
-  .topbar,
-  .no-print {
-    display: none !important;
-  }
-
-  .main-content,
-  .content-body {
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: visible !important;
-  }
-
-  .nota-print-only {
-    display: block !important;
-  }
 }

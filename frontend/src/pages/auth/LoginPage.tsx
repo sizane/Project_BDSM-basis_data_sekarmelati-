@@ -1,77 +1,64 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert';
+import { Field } from '../../components/ui/Field';
 import { useAuth } from '../../context/AuthContext';
+import { getErrorMessage } from '../../lib/errors';
 import { api } from '../../services/api';
-import type { ApiResponse, User } from '../../types/api';
+import type { ApiResponse, LoginResult } from '../../types/api';
 
-export const LoginPage: React.FC = () => {
+export function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
-
     try {
-      const res = await api.post<ApiResponse<{ token: string; user: User }>>('/auth/login', {
-        username,
-        password,
-      });
-
-      login(res.data.data.token, res.data.data.user);
+      const res = await api.post<ApiResponse<LoginResult>>('/auth/login', { username: username.trim(), password });
+      login(res.data.data);
       navigate('/dashboard');
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response) {
-        setError(err.response.data.message || 'Gagal masuk ke akun');
-      } else {
-        setError('Terjadi kesalahan koneksi server');
-      }
+    } catch (err) {
+      setError(getErrorMessage(err, 'Username atau password tidak valid'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-main)' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '400px', padding: '2rem' }}>
-        <h2 style={{ textAlign: 'center', color: 'var(--primary)', marginBottom: '0.5rem' }}>CV Sekar Melati</h2>
-        <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
-          Masuk untuk mengakses sistem keuangan
-        </p>
+    <div className="login-page">
+      <div className="card login-card">
+        <h1 className="login-title">CV Sekar Melati</h1>
+        <p className="login-subtitle">Masuk untuk mengakses sistem keuangan</p>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && <Alert kind="error">{error}</Alert>}
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">Username</label>
-            <input
-              type="text"
-              className="form-input"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Password</label>
-            <input
-              type="password"
-              className="form-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }} disabled={loading}>
+        <form onSubmit={handleSubmit} noValidate>
+          <Field label="Username">
+            {(id) => (
+              <input id={id} type="text" className="form-input" autoComplete="username" autoFocus
+                value={username} onChange={(e) => setUsername(e.target.value)} required />
+            )}
+          </Field>
+          <Field label="Password">
+            {(id) => (
+              <input id={id} type="password" className="form-input" autoComplete="current-password"
+                value={password} onChange={(e) => setPassword(e.target.value)} required />
+            )}
+          </Field>
+          <button type="submit" className="btn btn-primary btn-block" disabled={loading || !username.trim() || !password}>
             {loading ? 'Memproses...' : 'Masuk'}
           </button>
         </form>
       </div>
     </div>
   );
-};
+}
