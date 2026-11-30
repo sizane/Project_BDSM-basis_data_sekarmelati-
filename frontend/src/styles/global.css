@@ -304,8 +304,8 @@ a { color: var(--primary); }
 .small { font-size: 0.8rem; }
 .toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
 .text-danger { color: var(--danger-text); }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
-.data-table th.num, .data-table td.num { text-align: right; white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+.data-table th.num, .data-table td.num { text-align: left; white-space: nowrap; }
 
 .btn-sm { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
 .btn-block { width: 100%; }
