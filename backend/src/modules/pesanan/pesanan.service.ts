@@ -22,6 +22,7 @@ interface RingkasanRow {
 }
 
 const PESANAN_RESULT_MAP: Record<string, ErrorDef> = {
+  ITEMS_INVALID: ERRORS.VAL_REQUIRED,
   QTY_INVALID: ERRORS.VAL_QTY,
   PRICE_INVALID: ERRORS.VAL_NEGATIVE,
   DP_NEGATIVE: ERRORS.VAL_NEGATIVE,
@@ -97,10 +98,9 @@ export class PesananService {
     }
 
     async createPesanan(body: CreatePesananBody, adminId: string, ip: string) {
-      const item = body.items[0];
-      if (!item) throw new AppError(ERRORS.VAL_REQUIRED);
+      if (!body.items || body.items.length === 0) throw new AppError(ERRORS.VAL_REQUIRED);
 
-      const total = item.kuantitas * item.harga_per_item;
+      const total = body.items.reduce((sum, item) => sum + item.kuantitas * item.harga_per_item, 0);
       if (total > MAX_RUPIAH) throw new AppError(ERRORS.VAL_TOO_LARGE);
       if (body.dp > total) throw new AppError(ERRORS.VAL_DP_EXCEEDS);
       if (body.tenggat < todayWIB()) throw new AppError(ERRORS.VAL_DUE_DATE);
@@ -109,9 +109,7 @@ export class PesananService {
         p.uuid('admin_id', adminId),
         p.varchar('nama_customer', body.nama_customer, 100),
         p.varchar('no_kontak', body.no_kontak, 20),
-        p.varchar('rincian_pesanan', item.rincian_pesanan, 200),
-        p.int('kuantitas', item.kuantitas),
-        p.decimal('harga_per_item', item.harga_per_item),
+        p.nvarchar('items_json', JSON.stringify(body.items), sql.MAX),
         p.decimal('dp', body.dp),
         p.date('tenggat', toSqlDate(body.tenggat)),
         p.varchar('ip_address', ip, 45),
