@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 import { useParams } from 'react-router-dom';
+import { downloadPdf } from '../../lib/download';
 import { api } from '../../services/api';
 import type { ApiResponse, PesananDetail } from '../../types/api';
 
@@ -10,6 +12,8 @@ export const DetailPesananPage: React.FC = () => {
   const [jenisBayar, setJenisBayar] = useState<'Cicilan' | 'Pelunasan'>('Cicilan');
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const loadDetail = async () => {
     try {
@@ -48,11 +52,39 @@ export const DetailPesananPage: React.FC = () => {
     }
   };
 
+  const handleDownloadPdf = async () => {
+    if (!id) return;
+    setPdfError(null);
+    setDownloadingPdf(true);
+    try {
+      await downloadPdf(`/pesanan/${id}/nota`, {});
+    } catch (err) {
+      setPdfError(err instanceof Error ? err.message : 'Gagal mengunduh PDF nota');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   if (!detail) return <div>Memuat detail pesanan...</div>;
+
+  const minNotaRows = 12;
+  const emptyRowCount = Math.max(0, minNotaRows - detail.items.length);
 
   return (
     <div>
-      <h2>Nota Pesanan: {detail.no_pesanan}</h2>
+      <div className="no-print">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <h2>Nota Pesanan: {detail.no_pesanan}</h2>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              Cetak Nota
+            </button>
+            <button type="button" className="btn btn-primary" onClick={handleDownloadPdf} disabled={downloadingPdf}>
+              {downloadingPdf ? 'Mengunduh...' : 'Download PDF'}
+            </button>
+          </div>
+        </div>
+        {pdfError && <div className="alert alert-error" style={{ marginTop: '0.75rem' }}>{pdfError}</div>}
       
       <div className="grid-3" style={{ marginTop: '1.5rem' }}>
         <div className="card">
@@ -159,6 +191,91 @@ export const DetailPesananPage: React.FC = () => {
             </form>
           </div>
         )}
+      </div>
+      </div>
+
+      <div className="nota-print-only">
+        <div className="nota-sheet">
+          <div className="nota-header">
+            <div className="nota-brand">
+              <div className="nota-monogram" aria-hidden="true">
+                <span className="nota-monogram-s">S</span>
+                <span className="nota-monogram-m">M</span>
+              </div>
+              <div className="nota-company">
+                <div className="nota-company-name">CV Sekar Melati</div>
+                <div className="nota-company-sub">Konveksi, Jahit &amp; Bordir</div>
+                <div className="nota-company-sub">Keuangan &amp; Layanan Pesanan</div>
+                <div className="nota-company-tagline">
+                  Menerima berbagai pesanan konveksi
+                  <br />
+                  Seragam, jaket, kaos, kemeja, almamater, dll
+                </div>
+              </div>
+            </div>
+
+            <div className="nota-meta-right">
+              <div className="nota-dotted-row">Tanggal: {detail.tanggal_masuk}</div>
+              <div className="nota-kepada-label">Kepada</div>
+              <div className="nota-dotted-row">{detail.customer.nama_customer}</div>
+              <div className="nota-dotted-row">{detail.customer.no_kontak || '-'}</div>
+            </div>
+          </div>
+
+          <div className="nota-number-bar">
+            <div className="nota-no-text">NOTA NO. {detail.no_pesanan}</div>
+            <div className="nota-tenggat-text">Tenggat: {detail.tenggat}</div>
+          </div>
+
+          <table className="nota-table">
+            <thead>
+              <tr>
+                <th style={{ width: '14%' }}>BANYAKNYA</th>
+                <th style={{ width: '46%' }}>NAMA BARANG</th>
+                <th style={{ width: '20%' }}>HARGA</th>
+                <th style={{ width: '20%' }}>JUMLAH</th>
+              </tr>
+            </thead>
+            <tbody>
+              {detail.items.map((item, idx) => {
+                const subtotal = item.subtotal ?? item.kuantitas * item.harga_per_item;
+                return (
+                  <tr key={item.item_id ?? idx}>
+                    <td style={{ textAlign: 'center' }}>{item.kuantitas}</td>
+                    <td>{item.rincian_pesanan}</td>
+                    <td style={{ textAlign: 'right' }}>{item.harga_per_item.toLocaleString('id-ID')}</td>
+                    <td style={{ textAlign: 'right' }}>{subtotal.toLocaleString('id-ID')}</td>
+                  </tr>
+                );
+              })}
+              {Array.from({ length: emptyRowCount }).map((_, idx) => (
+                <tr key={`empty-${idx}`}>
+                  <td>&nbsp;</td>
+                  <td>&nbsp;</td>
+                  <td>&nbsp;</td>
+                  <td>&nbsp;</td>
+                </tr>
+              ))}
+              <tr className="nota-total-row">
+                <td colSpan={3} className="nota-total-label">Jumlah Rp.</td>
+                <td className="nota-total-value">{detail.harga_total.toLocaleString('id-ID')}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div className="nota-footer-summary">
+            <div>
+              <div>Status Pembayaran : {detail.status_pesanan}</div>
+              <div>Total Dibayar : Rp {detail.total_dibayar.toLocaleString('id-ID')}</div>
+              <div>Sisa Piutang : Rp {detail.sisa_piutang.toLocaleString('id-ID')}</div>
+            </div>
+            <div className="nota-sign-box">
+              <div>Hormat Kami,</div>
+              <div className="nota-sign-space" />
+              <div>({detail.dicatat_oleh})</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
