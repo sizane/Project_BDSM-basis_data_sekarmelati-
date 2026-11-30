@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
-import { ProtectedRoute } from '../components/routes/ProtectedRoute';
+import { ProtectedRoute } from './ProtectedRoute';
 import { MainLayout } from '../components/layout/MainLayout';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { PesananListPage } from '../pages/pesanan/PesananListPage';
