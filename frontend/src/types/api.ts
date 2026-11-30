@@ -139,12 +139,23 @@ export interface PengeluaranRow {
   keterangan: string | null;
 }
 
-export interface CreatePengeluaranPayload {
-  tanggal_pengeluaran: string;
+export interface CreatePengeluaranItem {
   kategori_pengeluaran: KategoriPengeluaran;
   jumlah: number;
   keterangan?: string;
 }
+
+export type CreatePengeluaranPayload =
+  | {
+      tanggal_pengeluaran: string;
+      kategori_pengeluaran: KategoriPengeluaran;
+      jumlah: number;
+      keterangan?: string;
+    }
+  | {
+      tanggal_pengeluaran: string;
+      items: CreatePengeluaranItem[];
+    };
 
 export interface LabaRugi {
   bulan: number;

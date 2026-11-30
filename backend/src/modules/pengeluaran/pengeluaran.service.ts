@@ -3,7 +3,7 @@ import { AppError, ERRORS } from '../../constants/error-codes';
 import { formatSqlDate, toSqlDate } from '../../utils/date';
 import { buildMeta, offsetOf } from '../../utils/response';
 import type { PaginationMeta } from '../../types/api-response';
-import type { CreatePengeluaranBody, ListPengeluaranQuery } from './pengeluaran.schema';
+import type { CreatePengeluaranBody, ListPengeluaranQuery, PengeluaranItemInput } from './pengeluaran.schema';
 
 interface PengeluaranRow {
   pengeluaran_id: string;
@@ -43,17 +43,18 @@ export class PengeluaranService {
     };
   }
 
-  /**
-   * FSD-2.4: sp_catat_pengeluaran. Spesifikasi TSD hanya mengembalikan `result`; bila SP
-   * tidak menyertakan kolom pengeluaran_id, id dicari dari baris yang baru saja dicatat.
-   */
-  async createPengeluaran(body: CreatePengeluaranBody, adminId: string, ip: string) {
+  private async insertSinglePengeluaran(
+    tanggal: string,
+    item: PengeluaranItemInput,
+    adminId: string,
+    ip: string,
+  ): Promise<string | null> {
     const result = await runProc<CatatPengeluaranRow>('sp_catat_pengeluaran', [
       p.uuid('admin_id', adminId),
-      p.date('tanggal_pengeluaran', toSqlDate(body.tanggal_pengeluaran)),
-      p.varchar('kategori_pengeluaran', body.kategori_pengeluaran, 20),
-      p.decimal('jumlah', body.jumlah),
-      p.varchar('keterangan', body.keterangan ?? null, 255),
+      p.date('tanggal_pengeluaran', toSqlDate(tanggal)),
+      p.varchar('kategori_pengeluaran', item.kategori_pengeluaran, 20),
+      p.decimal('jumlah', item.jumlah),
+      p.varchar('keterangan', item.keterangan ?? null, 255),
       p.varchar('ip_address', ip, 45),
     ]);
 
@@ -71,7 +72,7 @@ export class PengeluaranService {
         throw new AppError(ERRORS.SYS_DATABASE);
     }
 
-    if (row.pengeluaran_id) return { pengeluaran_id: row.pengeluaran_id };
+    if (row.pengeluaran_id) return row.pengeluaran_id;
 
     const latest = await runQuery<{ pengeluaran_id: string }>(
       `SELECT TOP 1 pengeluaran_id
@@ -83,12 +84,39 @@ export class PengeluaranService {
         ORDER BY created_at DESC`,
       [
         p.uuid('admin_id', adminId),
-        p.date('tanggal', toSqlDate(body.tanggal_pengeluaran)),
-        p.varchar('kategori', body.kategori_pengeluaran, 20),
-        p.decimal('jumlah', body.jumlah),
+        p.date('tanggal', toSqlDate(tanggal)),
+        p.varchar('kategori', item.kategori_pengeluaran, 20),
+        p.decimal('jumlah', item.jumlah),
       ],
     );
-    return { pengeluaran_id: latest.recordset[0]?.pengeluaran_id ?? null };
+    return latest.recordset[0]?.pengeluaran_id ?? null;
+  }
+
+  /**
+   * FSD-2.4: sp_catat_pengeluaran. Mendukung satu item maupun banyak item sekaligus.
+   */
+  async createPengeluaran(body: CreatePengeluaranBody, adminId: string, ip: string) {
+    const items: PengeluaranItemInput[] =
+      'items' in body
+        ? body.items
+        : [
+            {
+              kategori_pengeluaran: body.kategori_pengeluaran,
+              jumlah: body.jumlah,
+              keterangan: body.keterangan,
+            },
+          ];
+
+    const ids: Array<string | null> = [];
+    for (const item of items) {
+      ids.push(await this.insertSinglePengeluaran(body.tanggal_pengeluaran, item, adminId, ip));
+    }
+
+    return {
+      pengeluaran_id: ids[0] ?? null,
+      pengeluaran_ids: ids,
+      count: ids.length,
+    };
   }
 }
 
