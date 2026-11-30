@@ -1,6 +1,4 @@
 import type { Request, Response } from "express";
-import { runQuery } from '../../config/database';
-// import { error, timeStamp } from "node:console";
 
 export const getSystemHealth = async (req: Request, res: Response): Promise<void> => {
     const startTime = Date.now();
