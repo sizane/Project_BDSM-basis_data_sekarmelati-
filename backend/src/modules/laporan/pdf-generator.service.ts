@@ -38,6 +38,14 @@ function formatAngka(value: number): string {
   return `${value < 0 ? '-' : ''}${rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 }
 
+function formatTanggalIndo(value: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+  if (!m) return value;
+  const bulan = NAMA_BULAN[Number(m[2]) - 1];
+  if (!bulan) return value;
+  return `${Number(m[3])} ${bulan} ${m[1]}`;
+}
+
 function render(title: string, build: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
   return new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({
@@ -221,7 +229,7 @@ export class PdfGeneratorService {
         // 3. Blok Tanggal & Kepada (kanan atas)
         const rightColX = left + 310;
         const rightColW = right - rightColX;
-        doc.font('Helvetica').fontSize(10.5).text(`Tanggal: ${data.tanggal_masuk}`, rightColX, top + 4, {
+        doc.font('Helvetica').fontSize(10.5).text(`Tanggal: ${formatTanggalIndo(data.tanggal_masuk)}`, rightColX, top + 4, {
           width: rightColW,
           align: 'left',
           lineBreak: false,
@@ -232,7 +240,7 @@ export class PdfGeneratorService {
           width: rightColW,
           align: 'center',
         });
-        doc.font('Helvetica').fontSize(10).text(data.nama_customer, rightColX + 4, top + 44, {
+        doc.font('Helvetica').fontSize(10).text(`Nama : ${data.nama_customer}`, rightColX + 4, top + 44, {
           width: rightColW - 8,
           align: 'left',
           lineBreak: false,
@@ -240,7 +248,7 @@ export class PdfGeneratorService {
         });
         doc.moveTo(rightColX, top + 58).lineTo(right, top + 58).dash(1.5, { space: 2 }).lineWidth(0.8).stroke().undash();
 
-        doc.font('Helvetica').fontSize(9.5).text(data.no_kontak || '-', rightColX + 4, top + 64, {
+        doc.font('Helvetica').fontSize(9.5).text(`No/Telp : ${data.no_kontak || '-'}`, rightColX + 4, top + 64, {
           width: rightColW - 8,
           align: 'left',
           lineBreak: false,
@@ -254,7 +262,7 @@ export class PdfGeneratorService {
         doc.font('Helvetica-Bold').fontSize(11).text(data.no_pesanan, left + 62, notaBarY, { lineBreak: false });
         doc.moveTo(left, notaBarY + 15).lineTo(left + 190, notaBarY + 15).lineWidth(1).stroke();
 
-        const tenggatLabel = `Tenggat: ${data.tenggat}`;
+        const tenggatLabel = `Tenggat: ${formatTanggalIndo(data.tenggat)}`;
         doc.font('Helvetica').fontSize(9.5).text(tenggatLabel, rightColX, notaBarY + 1, {
           width: rightColW,
           align: 'right',

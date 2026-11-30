@@ -4,7 +4,7 @@ import { Alert } from '../../components/ui/Alert';
 import { StatusBadge } from '../../components/ui/Badges';
 import { useApiGet } from '../../hooks/useApiGet';
 import { downloadPdf } from '../../lib/download';
-import { formatRupiah, formatTanggal } from '../../lib/format';
+import { formatRupiah, formatTanggal, NAMA_BULAN } from '../../lib/format';
 import type { PesananDetail } from '../../types/api';
 
 /** SCR-05: nota pesanan (hanya baca). Pembayaran dicatat di SCR-06. */
@@ -40,6 +40,12 @@ export function DetailPesananPage() {
 
   const minNotaRows = 12;
   const emptyRowCount = Math.max(0, minNotaRows - d.items.length);
+  const formatTanggalIndo = (value: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+    if (!m) return value;
+    const bulan = NAMA_BULAN[Number(m[2]) - 1];
+    return bulan ? `${Number(m[3])} ${bulan} ${m[1]}` : value;
+  };
 
   return (
     <div>
@@ -53,9 +59,8 @@ export function DetailPesananPage() {
             {d.status_pesanan === 'Belum Lunas' && (
               <Link to={`/pesanan/${d.pesanan_id}/pembayaran`} className="btn btn-primary">Catat pembayaran</Link>
             )}
-            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>Cetak nota</button>
-            <button type="button" className="btn btn-primary" onClick={handleDownloadPdf} disabled={downloadingPdf}>
-              {downloadingPdf ? 'Mengunduh...' : 'Download PDF'}
+            <button type="button" className="btn btn-secondary" onClick={handleDownloadPdf} disabled={downloadingPdf}>
+              {downloadingPdf ? 'Menyiapkan PDF...' : 'Cetak nota'}
             </button>
             <Link to="/pesanan" className="btn btn-secondary">Kembali</Link>
           </div>
@@ -152,16 +157,16 @@ export function DetailPesananPage() {
             </div>
 
             <div className="nota-meta-right">
-              <div className="nota-dotted-row">Tanggal: {d.tanggal_masuk}</div>
+              <div className="nota-dotted-row">Tanggal: {formatTanggalIndo(d.tanggal_masuk)}</div>
               <div className="nota-kepada-label">Kepada</div>
-              <div className="nota-dotted-row">{d.customer.nama_customer}</div>
-              <div className="nota-dotted-row">{d.customer.no_kontak || '-'}</div>
+              <div className="nota-dotted-row">Nama : {d.customer.nama_customer}</div>
+              <div className="nota-dotted-row">No/Telp : {d.customer.no_kontak || '-'}</div>
             </div>
           </div>
 
           <div className="nota-number-bar">
             <div className="nota-no-text">NOTA NO. {d.no_pesanan}</div>
-            <div className="nota-tenggat-text">Tenggat: {d.tenggat}</div>
+            <div className="nota-tenggat-text">Tenggat: {formatTanggalIndo(d.tenggat)}</div>
           </div>
 
           <table className="nota-table">
