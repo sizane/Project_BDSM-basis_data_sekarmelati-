@@ -1,54 +1,60 @@
 -- trg_audit_login (TSD 5.4): login berhasil, gagal, dan lockout dicatat dari perubahan tabel admins
--- yang dilakukan sp_catat_percobaan_login. IP dari SESSION_CONTEXT('ip_address').
+-- yang dilakukan sp_catat_percobaan_login. IP dari konteks sesi 'app.ip_address'.
 -- action_type: LOGIN_SUCCESS | LOGIN_FAILED | LOGIN_LOCKED (selaras dengan filter 'LOGIN%' di backend).
--- Kegagalan menulis log tidak boleh membatalkan login (TRY...CATCH).
-CREATE OR ALTER TRIGGER dbo.trg_audit_login
-ON dbo.admins
-AFTER UPDATE
-AS
+-- Kegagalan menulis log tidak boleh membatalkan login: error ditelan (setara TRY...CATCH).
+-- UPDATE(col) di SQL Server -> "AFTER UPDATE OF col" di PostgreSQL.
+CREATE OR REPLACE FUNCTION fn_trg_audit_login()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_aksi  VARCHAR(50);
+    v_hasil VARCHAR(20);
 BEGIN
-    SET NOCOUNT ON;
-    -- Di dalam trigger XACT_ABORT bawaannya ON; dimatikan supaya error pada log bisa ditelan CATCH
-    -- tanpa menggagalkan UPDATE login.
-    SET XACT_ABORT OFF;
+    -- "IS NOT TRUE" supaya hasil NULL diperlakukan sama seperti WHERE di T-SQL (baris dilewati).
+    IF (
+        NEW.last_login_at > COALESCE(OLD.last_login_at, '-infinity'::timestamptz)
+        OR (NEW.failed_login_count <> OLD.failed_login_count AND NEW.failed_login_count > 0)
+        OR (NEW.locked_until IS NOT NULL AND (OLD.locked_until IS NULL OR NEW.locked_until <> OLD.locked_until))
+    ) IS NOT TRUE THEN
+        RETURN NULL;
+    END IF;
 
-    IF NOT (UPDATE(last_login_at) OR UPDATE(failed_login_count) OR UPDATE(locked_until))
-        RETURN;
+    IF NEW.last_login_at > COALESCE(OLD.last_login_at, '-infinity'::timestamptz) THEN
+        v_aksi := 'LOGIN_SUCCESS';
+        v_hasil := 'Berhasil';
+    ELSIF NEW.locked_until IS NOT NULL AND (OLD.locked_until IS NULL OR NEW.locked_until <> OLD.locked_until) THEN
+        v_aksi := 'LOGIN_LOCKED';
+        v_hasil := 'Terkunci';
+    ELSE
+        v_aksi := 'LOGIN_FAILED';
+        v_hasil := 'Gagal';
+    END IF;
 
-    BEGIN TRY
-        DECLARE @ip VARCHAR(45) = ISNULL(CAST(SESSION_CONTEXT(N'ip_address') AS VARCHAR(45)), 'unknown');
-        DECLARE @min_dt DATETIME2 = CAST('0001-01-01' AS DATETIME2);
-
-        INSERT INTO dbo.audit_logs (admin_id, admin_username, action_type, resource_type, resource_id, old_values, new_values, ip_address)
-        SELECT
-            i.admin_id,
-            i.username,
-            CASE
-                WHEN i.last_login_at > ISNULL(d.last_login_at, @min_dt) THEN 'LOGIN_SUCCESS'
-                WHEN i.locked_until IS NOT NULL AND (d.locked_until IS NULL OR i.locked_until <> d.locked_until) THEN 'LOGIN_LOCKED'
-                ELSE 'LOGIN_FAILED'
-            END,
+    BEGIN
+        INSERT INTO audit_logs (admin_id, admin_username, action_type, resource_type, resource_id, old_values, new_values, ip_address)
+        VALUES (
+            NEW.admin_id,
+            NEW.username,
+            v_aksi,
             'Autentikasi',
-            i.admin_id,
+            NEW.admin_id,
             NULL,
-            (SELECT
-                 CASE
-                     WHEN i.last_login_at > ISNULL(d.last_login_at, @min_dt) THEN 'Berhasil'
-                     WHEN i.locked_until IS NOT NULL AND (d.locked_until IS NULL OR i.locked_until <> d.locked_until) THEN 'Terkunci'
-                     ELSE 'Gagal'
-                 END AS hasil,
-                 i.failed_login_count AS percobaan_gagal
-             FOR JSON PATH, WITHOUT_ARRAY_WRAPPER),
-            @ip
-        FROM inserted i
-        JOIN deleted d ON d.admin_id = i.admin_id
-        WHERE i.last_login_at > ISNULL(d.last_login_at, @min_dt)
-           OR (i.failed_login_count <> d.failed_login_count AND i.failed_login_count > 0)
-           OR (i.locked_until IS NOT NULL AND (d.locked_until IS NULL OR i.locked_until <> d.locked_until));
-    END TRY
-    BEGIN CATCH
-        -- Sengaja ditelan: proses login tetap berjalan.
-        RETURN;
-    END CATCH
+            jsonb_build_object('hasil', v_hasil, 'percobaan_gagal', NEW.failed_login_count),
+            fn_ctx_ip_address()
+        );
+    EXCEPTION
+        WHEN OTHERS THEN
+            -- Sengaja ditelan: proses login tetap berjalan.
+            RAISE WARNING 'trg_audit_login gagal menulis audit log: % (%)', SQLERRM, SQLSTATE;
+    END;
+
+    RETURN NULL;
 END;
-GO
+$$;
+
+DROP TRIGGER IF EXISTS trg_audit_login ON admins;
+CREATE TRIGGER trg_audit_login
+    AFTER UPDATE OF last_login_at, failed_login_count, locked_until ON admins
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_audit_login();

@@ -1,5 +1,5 @@
 -- v_audit_detail (TSD 5.3 menulis "v_AuditDetail"; backend memakai nama v_audit_detail).
-CREATE OR ALTER VIEW dbo.v_audit_detail
+CREATE OR REPLACE VIEW v_audit_detail
 AS
 SELECT
     log_id,
@@ -11,5 +11,4 @@ SELECT
     old_values,
     new_values,
     ip_address
-FROM dbo.audit_logs;
-GO
+FROM audit_logs;

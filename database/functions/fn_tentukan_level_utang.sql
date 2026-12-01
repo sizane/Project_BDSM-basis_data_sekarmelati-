@@ -3,29 +3,37 @@
 -- Level waktu   : telat 0 Rendah | 1-14 hari Sedang | >= 15 hari Tinggi
 -- Diambil yang tertinggi (AF-1). Kritis bila (> 2jt DAN telat > 30 hari)
 -- ATAU (frekuensi 'Sangat Sering' DAN telat > 30 hari). Data kosong -> 'Sedang' (EF-1).
-CREATE OR ALTER FUNCTION dbo.fn_tentukan_level_utang (
-    @remaining DECIMAL(12, 2),
-    @days_late INT,
-    @freq VARCHAR(15)
+CREATE OR REPLACE FUNCTION fn_tentukan_level_utang(
+    p_remaining NUMERIC,
+    p_days_late INT,
+    p_freq VARCHAR
 )
-RETURNS VARCHAR(10)
-AS
+RETURNS VARCHAR
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+DECLARE
+    v_rank_nominal INT;
+    v_rank_waktu   INT;
+    v_rank         INT;
 BEGIN
-    IF @remaining IS NULL OR @days_late IS NULL
+    IF p_remaining IS NULL OR p_days_late IS NULL THEN
         RETURN 'Sedang';
+    END IF;
 
-    IF (@remaining > 2000000 AND @days_late > 30)
-       OR (@freq = 'Sangat Sering' AND @days_late > 30)
+    IF (p_remaining > 2000000 AND p_days_late > 30)
+       OR (p_freq = 'Sangat Sering' AND p_days_late > 30) THEN
         RETURN 'Kritis';
+    END IF;
 
-    DECLARE @rank_nominal INT = CASE WHEN @remaining < 500000 THEN 1
-                                     WHEN @remaining <= 2000000 THEN 2
-                                     ELSE 3 END;
-    DECLARE @rank_waktu INT = CASE WHEN @days_late <= 0 THEN 1
-                                   WHEN @days_late <= 14 THEN 2
-                                   ELSE 3 END;
-    DECLARE @rank INT = CASE WHEN @rank_nominal >= @rank_waktu THEN @rank_nominal ELSE @rank_waktu END;
+    v_rank_nominal := CASE WHEN p_remaining < 500000 THEN 1
+                           WHEN p_remaining <= 2000000 THEN 2
+                           ELSE 3 END;
+    v_rank_waktu := CASE WHEN p_days_late <= 0 THEN 1
+                         WHEN p_days_late <= 14 THEN 2
+                         ELSE 3 END;
+    v_rank := GREATEST(v_rank_nominal, v_rank_waktu);
 
-    RETURN CASE @rank WHEN 1 THEN 'Rendah' WHEN 2 THEN 'Sedang' ELSE 'Tinggi' END;
+    RETURN CASE v_rank WHEN 1 THEN 'Rendah' WHEN 2 THEN 'Sedang' ELSE 'Tinggi' END;
 END;
-GO
+$$;

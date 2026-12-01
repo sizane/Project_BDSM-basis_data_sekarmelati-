@@ -1,45 +1,54 @@
 -- sp_catat_pengeluaran (TSD 5.1 / FSD-2.4)
--- Mengembalikan 1 baris: result (SUCCESS | AMOUNT_INVALID | NOTES_REQUIRED | SYSTEM_ERROR), pengeluaran_id.
-CREATE OR ALTER PROCEDURE dbo.sp_catat_pengeluaran
-    @admin_id UNIQUEIDENTIFIER,
-    @tanggal_pengeluaran DATE,
-    @kategori_pengeluaran VARCHAR(20),
-    @jumlah DECIMAL(12, 2),
-    @keterangan VARCHAR(255) = NULL,
-    @ip_address VARCHAR(45)
-AS
+-- PostgreSQL: procedure tidak bisa mengembalikan result set, jadi hasil lewat parameter OUT
+-- (satu baris): result (SUCCESS | AMOUNT_INVALID | NOTES_REQUIRED | SYSTEM_ERROR), pengeluaran_id.
+-- Dipanggil:  CALL sp_catat_pengeluaran(admin_id, tanggal, kategori, jumlah, keterangan, ip, NULL, NULL);
+-- (argumen untuk parameter OUT ditulis NULL; nilainya tidak dipakai.)
+CREATE OR REPLACE PROCEDURE sp_catat_pengeluaran(
+    p_admin_id UUID,
+    p_tanggal_pengeluaran DATE,
+    p_kategori_pengeluaran VARCHAR,
+    p_jumlah NUMERIC,
+    p_keterangan VARCHAR,
+    p_ip_address VARCHAR,
+    OUT result VARCHAR,
+    OUT pengeluaran_id UUID
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_admin_username VARCHAR(50);
+    v_new_id UUID;
 BEGIN
-    SET NOCOUNT ON;
+    result := NULL;
+    pengeluaran_id := NULL;
 
-    IF @jumlah IS NULL OR @jumlah <= 0
-    BEGIN
-        SELECT 'AMOUNT_INVALID' AS result, CAST(NULL AS UNIQUEIDENTIFIER) AS pengeluaran_id;
+    IF p_jumlah IS NULL OR p_jumlah <= 0 THEN
+        result := 'AMOUNT_INVALID';
         RETURN;
-    END
+    END IF;
 
-    IF @kategori_pengeluaran = 'Lain-lain' AND LEN(LTRIM(RTRIM(ISNULL(@keterangan, '')))) = 0
-    BEGIN
-        SELECT 'NOTES_REQUIRED' AS result, CAST(NULL AS UNIQUEIDENTIFIER) AS pengeluaran_id;
+    IF p_kategori_pengeluaran = 'Lain-lain' AND length(btrim(COALESCE(p_keterangan, ''))) = 0 THEN
+        result := 'NOTES_REQUIRED';
         RETURN;
-    END
+    END IF;
 
-    DECLARE @admin_username VARCHAR(50);
-    SELECT @admin_username = username FROM dbo.admins WHERE admin_id = @admin_id;
+    SELECT a.username INTO v_admin_username FROM admins a WHERE a.admin_id = p_admin_id;
+    PERFORM fn_set_konteks_sesi(p_admin_id, v_admin_username, p_ip_address);
 
-    EXEC sys.sp_set_session_context @key = N'admin_id', @value = @admin_id;
-    EXEC sys.sp_set_session_context @key = N'admin_username', @value = @admin_username;
-    EXEC sys.sp_set_session_context @key = N'ip_address', @value = @ip_address;
+    -- Blok BEGIN ... EXCEPTION = SAVEPOINT: bila gagal, INSERT dan trigger audit ikut dibatalkan.
+    BEGIN
+        v_new_id := gen_random_uuid();
 
-    BEGIN TRY
-        DECLARE @new_id UNIQUEIDENTIFIER = NEWID();
+        INSERT INTO pengeluaran (pengeluaran_id, admin_id, tanggal_pengeluaran, kategori_pengeluaran, jumlah, keterangan)
+        VALUES (v_new_id, p_admin_id, p_tanggal_pengeluaran, p_kategori_pengeluaran, p_jumlah, NULLIF(btrim(p_keterangan), ''));
 
-        INSERT INTO dbo.pengeluaran (pengeluaran_id, admin_id, tanggal_pengeluaran, kategori_pengeluaran, jumlah, keterangan)
-        VALUES (@new_id, @admin_id, @tanggal_pengeluaran, @kategori_pengeluaran, @jumlah, NULLIF(LTRIM(RTRIM(@keterangan)), ''));
-
-        SELECT 'SUCCESS' AS result, @new_id AS pengeluaran_id;
-    END TRY
-    BEGIN CATCH
-        SELECT 'SYSTEM_ERROR' AS result, CAST(NULL AS UNIQUEIDENTIFIER) AS pengeluaran_id;
-    END CATCH
+        pengeluaran_id := v_new_id;
+        result := 'SUCCESS';
+    EXCEPTION
+        WHEN OTHERS THEN
+            RAISE WARNING 'sp_catat_pengeluaran gagal: % (%)', SQLERRM, SQLSTATE;
+            pengeluaran_id := NULL;
+            result := 'SYSTEM_ERROR';
+    END;
 END;
-GO
+$$;

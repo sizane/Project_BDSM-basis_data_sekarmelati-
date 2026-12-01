@@ -1,18 +1,23 @@
 -- TSD 6.2: audit_logs append-only. User aplikasi hanya boleh INSERT dan SELECT.
--- Isi @app_user dengan user database yang dipakai backend (DB_USER di .env), lalu jalankan.
+-- PostgreSQL tidak punya DENY: hak yang tidak diberikan otomatis ditolak.
+-- Jalankan lewat psql:
+--   psql -d sekar_melati_db -v app_user=sekar_app -f security/audit_logs_permissions.sql
+-- (app_user = DB_USER di backend/.env; bila tidak diisi dipakai 'sekar_app'.)
+-- Role-nya dibuat dulu, mis.:  CREATE ROLE sekar_app LOGIN PASSWORD '...';
 -- Admin tidak pernah di-DELETE (soft delete lewat is_active), sehingga FK ON DELETE SET NULL
--- tidak berbenturan dengan DENY ini.
-DECLARE @app_user SYSNAME = N'sekar_app';   -- <-- ganti sesuai DB_USER
-DECLARE @sql NVARCHAR(MAX);
+-- tidak berbenturan dengan pembatasan ini.
+\if :{?app_user}
+\else
+    \set app_user sekar_app
+\endif
 
-IF USER_ID(@app_user) IS NULL
-BEGIN
-    PRINT 'User ' + @app_user + ' tidak ditemukan di database ini; permission tidak diubah.';
-END
-ELSE
-BEGIN
-    SET @sql = N'GRANT INSERT, SELECT ON dbo.audit_logs TO ' + QUOTENAME(@app_user) + N';
-                 DENY UPDATE, DELETE ON dbo.audit_logs TO ' + QUOTENAME(@app_user) + N';';
-    EXEC sys.sp_executesql @sql;
-END
-GO
+SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'app_user') AS role_ada \gset
+
+\if :role_ada
+    GRANT USAGE ON SCHEMA public TO :"app_user";
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"app_user";
+    REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM :"app_user";
+    \echo Izin diterapkan untuk :app_user (audit_logs: hanya SELECT dan INSERT).
+\else
+    \echo Role :app_user tidak ditemukan; izin tidak diubah. Buat role-nya lalu jalankan ulang skrip ini.
+\endif

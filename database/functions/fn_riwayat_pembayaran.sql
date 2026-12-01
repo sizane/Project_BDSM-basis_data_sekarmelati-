@@ -1,11 +1,11 @@
--- fn_riwayat_pembayaran (TSD 5.2): riwayat pembayaran satu pesanan (inline table-valued).
--- Urutkan di sisi pemanggil: SELECT * FROM dbo.fn_riwayat_pembayaran(@id) ORDER BY tanggal_bayar DESC;
-CREATE OR ALTER FUNCTION dbo.fn_riwayat_pembayaran (@pesanan_id UNIQUEIDENTIFIER)
-RETURNS TABLE
-AS
-RETURN (
-    SELECT tanggal_bayar, jenis_pembayaran, jumlah
-    FROM dbo.pembayaran
-    WHERE pesanan_id = @pesanan_id
-);
-GO
+-- fn_riwayat_pembayaran (TSD 5.2): riwayat pembayaran satu pesanan (table-valued).
+-- Urutkan di sisi pemanggil: SELECT * FROM fn_riwayat_pembayaran('<uuid>') ORDER BY tanggal_bayar DESC;
+CREATE OR REPLACE FUNCTION fn_riwayat_pembayaran(p_pesanan_id UUID)
+RETURNS TABLE (tanggal_bayar DATE, jenis_pembayaran VARCHAR, jumlah NUMERIC)
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT b.tanggal_bayar, b.jenis_pembayaran, b.jumlah
+    FROM pembayaran b
+    WHERE b.pesanan_id = p_pesanan_id;
+$$;
