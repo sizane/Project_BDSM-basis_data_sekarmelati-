@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { p, runQuery } from '../config/database';
 import { AppError, ERRORS } from '../constants/error-codes';
 import { isRole, type Role } from '../constants/roles';
+import { isSessionActive } from '../modules/auth/session-store';
 import { verifyToken } from '../utils/jwt';
 import { buildDbContext } from './session-context';
 
@@ -40,6 +41,10 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   const row = result.recordset[0];
   if (!row || !row.is_active || row.is_revoked === 1 || !isRole(row.role)) {
     throw new AppError(ERRORS.AUTH_REQUIRED);
+  }
+
+  if (!(await isSessionActive(row.admin_id, payload.jti))) {
+    throw new AppError(ERRORS.AUTH_SESSION_REPLACED);
   }
 
   req.user = {

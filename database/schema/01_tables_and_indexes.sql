@@ -14,6 +14,7 @@ CREATE TABLE admins (
     failed_login_count INT NOT NULL CONSTRAINT DF_admins_failed_count DEFAULT 0,
     locked_until DATETIME2 NULL,
     last_login_at DATETIME2 NULL,
+    active_jti VARCHAR(64) NULL,
     created_at DATETIME2 NOT NULL CONSTRAINT DF_admins_created_at DEFAULT SYSUTCDATETIME()
 );
 

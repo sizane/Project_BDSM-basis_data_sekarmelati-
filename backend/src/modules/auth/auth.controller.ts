@@ -15,3 +15,17 @@ export async function logout(req: Request, res: Response): Promise<void> {
   await authService.logout(req.user, req.clientIp, req.userAgent);
   sendSuccess(res, null, 'Logout berhasil');
 }
+
+export async function session(req: Request, res: Response): Promise<void> {
+  if (!req.user) throw new AppError(ERRORS.AUTH_REQUIRED);
+  sendSuccess(
+    res,
+    {
+      admin_id: req.user.adminId,
+      username: req.user.username,
+      full_name: req.user.fullName,
+      role: req.user.role,
+    },
+    'Sesi aktif',
+  );
+}
