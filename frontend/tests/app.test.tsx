@@ -152,6 +152,32 @@ describe('detail & pembayaran', () => {
     expect(await screen.findByText(/sudah lunas/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Simpan pembayaran' })).not.toBeInTheDocument();
   });
+  it('edit pesanan: Admin dan Pemilik dapat membuka dan menyimpan perubahan pesanan', async () => {
+    loginAs('Admin');
+    mockApi({
+      'GET /pesanan/p1': ok(detail()),
+      'PUT /pesanan/p1': ok({ pesanan_id: 'p1', no_pesanan: 'SM-261101-001', harga_total: 1200000, total_dibayar: 400000, sisa_piutang: 800000, status_pesanan: 'Belum Lunas' }),
+    });
+    const { unmount } = renderAt('/pesanan/p1');
+    const editLink = await screen.findByRole('link', { name: 'Edit pesanan' });
+    expect(editLink).toHaveAttribute('href', '/pesanan/p1/edit');
+    unmount();
+
+    loginAs('Pemilik');
+    renderAt('/pesanan/p1/edit');
+    const u = userEvent.setup();
+    const namaInput = await screen.findByLabelText('Nama pelanggan');
+    expect(namaInput).toHaveValue('Bu Sari');
+    await u.clear(namaInput);
+    await u.type(namaInput, 'Bu Sari Baru');
+    await u.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    await waitFor(() => expect(calls.find((c) => c.key === 'PUT /pesanan/p1')?.body).toMatchObject({
+      nama_customer: 'Bu Sari Baru',
+      no_kontak: '08123456789',
+      tenggat: '2026-12-01',
+    }));
+    expect(await screen.findByText('Pesanan SM-261101-001 berhasil diperbarui.')).toBeInTheDocument();
+  });
 });
 
 describe('piutang & riwayat transaksi', () => {
