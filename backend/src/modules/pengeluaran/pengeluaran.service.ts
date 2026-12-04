@@ -48,6 +48,7 @@ export class PengeluaranService {
     item: PengeluaranItemInput,
     adminId: string,
     ip: string,
+    userAgent: string | null,
   ): Promise<string | null> {
     const result = await runProc<CatatPengeluaranRow>('sp_catat_pengeluaran', [
       p.uuid('admin_id', adminId),
@@ -56,6 +57,7 @@ export class PengeluaranService {
       p.decimal('jumlah', item.jumlah),
       p.varchar('keterangan', item.keterangan ?? null, 255),
       p.varchar('ip_address', ip, 45),
+      p.varchar('user_agent', userAgent, 500),
     ]);
 
     const row = result.recordset?.[0];
@@ -95,7 +97,7 @@ export class PengeluaranService {
   /**
    * FSD-2.4: sp_catat_pengeluaran. Mendukung satu item maupun banyak item sekaligus.
    */
-  async createPengeluaran(body: CreatePengeluaranBody, adminId: string, ip: string) {
+  async createPengeluaran(body: CreatePengeluaranBody, adminId: string, ip: string, userAgent: string | null = null) {
     const items: PengeluaranItemInput[] =
       'items' in body
         ? body.items
@@ -109,7 +111,7 @@ export class PengeluaranService {
 
     const ids: Array<string | null> = [];
     for (const item of items) {
-      ids.push(await this.insertSinglePengeluaran(body.tanggal_pengeluaran, item, adminId, ip));
+      ids.push(await this.insertSinglePengeluaran(body.tanggal_pengeluaran, item, adminId, ip, userAgent));
     }
 
     return {

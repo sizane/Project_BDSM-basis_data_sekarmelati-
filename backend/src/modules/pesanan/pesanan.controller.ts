@@ -23,7 +23,7 @@ export async function detail(req: Request, res: Response): Promise<void> {
 
 export async function create(req: Request, res: Response): Promise<void> {
   const user = requireUser(req);
-  const data = await pesananService.createPesanan(req.validated.body as CreatePesananBody, user.adminId, req.clientIp);
+  const data = await pesananService.createPesanan(req.validated.body as CreatePesananBody, user.adminId, req.clientIp, req.userAgent);
   sendSuccess(res, data, 'Pesanan berhasil dibuat', 201);
 }
 
@@ -34,6 +34,7 @@ export async function catatPembayaran(req: Request, res: Response): Promise<void
     req.validated.body as CatatPembayaranBody,
     user.adminId,
     req.clientIp,
+    req.userAgent,
   );
   sendSuccess(res, data, 'Pembayaran berhasil dicatat');
 }

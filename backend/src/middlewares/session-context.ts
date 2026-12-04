@@ -1,5 +1,6 @@
 import type { RequestHandler, Request } from 'express';
 import type { DbContext } from '../config/database';
+import { normalizeUserAgent } from '../utils/user-agent';
 
 function normalizeIp(raw: string | undefined): string {
   if (!raw) return 'unknown';
@@ -13,6 +14,7 @@ export function buildDbContext(req: Request): DbContext {
     adminId: req.user?.adminId ?? null,
     adminUsername: req.user?.username ?? null,
     ipAddress: req.clientIp,
+    userAgent: req.userAgent,
   };
 }
 
@@ -23,6 +25,7 @@ export function buildDbContext(req: Request): DbContext {
  */
 export const sessionContext: RequestHandler = (req, _res, next) => {
   req.clientIp = normalizeIp(req.ip);
+  req.userAgent = normalizeUserAgent(req.headers['user-agent']);
   req.dbContext = buildDbContext(req);
   req.validated = {};
   next();
