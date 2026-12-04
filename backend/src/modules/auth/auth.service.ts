@@ -5,6 +5,7 @@ import { signToken } from '../../utils/jwt';
 import { compareAgainstDummy, comparePassword } from '../../utils/password';
 import type { AuthUser } from '../../types/express';
 import { tulisAuditLog } from '../audit-log/audit.service';
+import { clearActiveSession, setActiveSession } from './session-store';
 
 interface LoginRow {
   admin_id: string;
@@ -109,7 +110,8 @@ export class AuthService {
       p.varchar('user_agent', userAgent, 500),
     ]);
 
-    const { token, expiresIn } = signToken({ adminId: admin.admin_id, role: admin.role, username: admin.username });
+    const { token, jti, expiresIn } = signToken({ adminId: admin.admin_id, role: admin.role, username: admin.username });
+    await setActiveSession(admin.admin_id, jti);
     return {
       token,
       expires_in: expiresIn,
@@ -137,6 +139,8 @@ export class AuthService {
         { name: 'expires_at', type: sql.DateTime2(7), value: new Date(user.exp * 1000) },
       ],
     );
+
+    await clearActiveSession(user.adminId, user.jti);
 
     await tulisAuditLog({
       adminId: user.adminId,

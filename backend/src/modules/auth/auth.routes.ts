@@ -10,6 +10,7 @@ const router = Router();
 router.post('/login', validate({ body: loginBody }), controller.login);
 
 // JWT wajib
+router.get('/session', authenticate, controller.session);
 router.post('/logout', authenticate, controller.logout);
 
 export default router;

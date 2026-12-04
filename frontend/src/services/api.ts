@@ -18,6 +18,10 @@ api.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const data = error.response.data as { message?: string; errors?: { code?: string } } | undefined;
+      if (data?.errors?.code === 'ERR-AUTH-04' && data.message) {
+        sessionStorage.setItem('auth_notice', data.message);
+      }
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       if (window.location.pathname !== '/login') window.location.href = '/login';

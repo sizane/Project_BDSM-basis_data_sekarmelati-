@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from '../services/api';
 import type { ApiResponse, LoginResult, User } from '../types/api';
 
@@ -24,6 +24,30 @@ function readUser(): User | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(readUser);
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
+  const isAuthenticated = Boolean(token && user);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const verifySession = () => {
+      void api.get('/auth/session').catch(() => {
+        // 401 ditangani otomatis oleh interceptor response api.ts
+      });
+    };
+
+    const intervalId = window.setInterval(verifySession, 10_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') verifySession();
+    };
+    window.addEventListener('focus', verifySession);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', verifySession);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isAuthenticated]);
 
   const login = (result: LoginResult) => {
     const next: User = {
@@ -52,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: Boolean(token && user), login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
