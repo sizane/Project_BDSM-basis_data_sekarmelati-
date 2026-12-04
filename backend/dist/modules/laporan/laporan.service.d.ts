@@ -8,7 +8,6 @@ export interface LabaRugi {
     laba_rugi_bersih: number;
     ada_transaksi: boolean;
 }
-export declare function getLabaRugi(bulan: number, tahun: number): Promise<LabaRugi>;
 export interface LevelUtangItem {
     customer_id: string;
     nama_customer: string;
@@ -19,10 +18,19 @@ export interface LevelUtangItem {
     level_utang: LevelUtang;
     prioritas_penagihan: string;
 }
-export declare function listLevelUtang(level: LevelUtang | undefined, page: number, perPage: number): Promise<{
+export declare class LaporanService {
+    getLabaRugi(bulan: number, tahun: number): Promise<LabaRugi>;
+    listLevelUtang(level: LevelUtang | undefined, page: number, perPage: number): Promise<{
+        data: LevelUtangItem[];
+        meta: PaginationMeta;
+    }>;
+    /** Semua baris (tanpa pagination) untuk ekspor PDF. */
+    listAllLevelUtang(level?: LevelUtang): Promise<LevelUtangItem[]>;
+}
+export declare const getLabaRugi: (bulan: number, tahun: number) => Promise<LabaRugi>;
+export declare const listLevelUtang: (level: LevelUtang | undefined, page: number, perPage: number) => Promise<{
     data: LevelUtangItem[];
     meta: PaginationMeta;
 }>;
-/** Semua baris (tanpa pagination) untuk ekspor PDF. */
-export declare function listAllLevelUtang(level?: LevelUtang): Promise<LevelUtangItem[]>;
+export declare const listAllLevelUtang: (level?: LevelUtang) => Promise<LevelUtangItem[]>;
 //# sourceMappingURL=laporan.service.d.ts.map

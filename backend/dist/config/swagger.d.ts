@@ -973,6 +973,85 @@ export declare const swaggerSpec: {
                 };
             };
         };
+        '/piutang/notifikasi': {
+            post: {
+                tags: string[];
+                security: {
+                    bearerAuth: never[];
+                }[];
+                summary: string;
+                description: string;
+                responses: {
+                    200: {
+                        description: string;
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    allOf: ({
+                                        $ref: string;
+                                    } | {
+                                        type: string;
+                                        properties: {
+                                            data: object;
+                                        };
+                                    })[];
+                                };
+                            };
+                        };
+                    };
+                    401: {
+                        description: string;
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    $ref: string;
+                                };
+                            };
+                        };
+                    };
+                    403: {
+                        description: string;
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    $ref: string;
+                                };
+                            };
+                        };
+                    };
+                    429: {
+                        description: string;
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    $ref: string;
+                                };
+                            };
+                        };
+                    };
+                    502: {
+                        description: string;
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    $ref: string;
+                                };
+                            };
+                        };
+                    };
+                    503: {
+                        description: string;
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    $ref: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
         '/riwayat-transaksi': {
             get: {
                 tags: string[];
@@ -1418,6 +1497,7 @@ export declare const swaggerSpec: {
                     schema: object;
                     description: string | undefined;
                 }[];
+                description: string;
                 responses: {
                     200: {
                         description: string;
@@ -1468,6 +1548,38 @@ export declare const swaggerSpec: {
                             'application/json': {
                                 schema: {
                                     $ref: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        '/health': {
+            get: {
+                tags: string[];
+                summary: string;
+                parameters: {
+                    name: string;
+                    in: string;
+                    required: boolean;
+                    schema: object;
+                    description: string | undefined;
+                }[];
+                responses: {
+                    200: {
+                        description: string;
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    allOf: ({
+                                        $ref: string;
+                                    } | {
+                                        type: string;
+                                        properties: {
+                                            data: object;
+                                        };
+                                    })[];
                                 };
                             };
                         };

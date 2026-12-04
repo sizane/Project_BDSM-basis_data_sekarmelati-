@@ -28,6 +28,22 @@ declare const schema: z.ZodObject<{
     }>, z.ZodTransform<boolean, "false" | "true">>>;
     JWT_SECRET: z.ZodString;
     JWT_EXPIRES_IN_SECONDS: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    SMTP_HOST: z.ZodPreprocess<z.ZodOptional<z.ZodString>, unknown>;
+    SMTP_PORT: z.ZodPreprocess<z.ZodDefault<z.ZodCoercedNumber<unknown>>, unknown>;
+    SMTP_SECURE: z.ZodPreprocess<z.ZodPipe<z.ZodDefault<z.ZodEnum<{
+        false: "false";
+        true: "true";
+    }>>, z.ZodTransform<boolean, "false" | "true">>, unknown>;
+    SMTP_USER: z.ZodPreprocess<z.ZodOptional<z.ZodString>, unknown>;
+    SMTP_PASS: z.ZodPreprocess<z.ZodOptional<z.ZodString>, unknown>;
+    MAIL_FROM: z.ZodPreprocess<z.ZodOptional<z.ZodString>, unknown>;
+    OWNER_EMAIL: z.ZodPreprocess<z.ZodPipe<z.ZodOptional<z.ZodString>, z.ZodTransform<string[], string | undefined>>, unknown>;
+    PIUTANG_NOTIF_AUTO: z.ZodPreprocess<z.ZodPipe<z.ZodDefault<z.ZodEnum<{
+        false: "false";
+        true: "true";
+    }>>, z.ZodTransform<boolean, "false" | "true">>, unknown>;
+    PIUTANG_NOTIF_HOUR: z.ZodPreprocess<z.ZodDefault<z.ZodCoercedNumber<unknown>>, unknown>;
+    PIUTANG_NOTIF_DUE_SOON_DAYS: z.ZodPreprocess<z.ZodDefault<z.ZodCoercedNumber<unknown>>, unknown>;
     BCRYPT_COST: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
 }, z.core.$strip>;
 export type Env = z.infer<typeof schema>;

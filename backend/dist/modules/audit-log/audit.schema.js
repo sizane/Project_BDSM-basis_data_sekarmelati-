@@ -34,7 +34,7 @@ const rentangTanggal = z
 export const listAuditLogsQuery = z.object({
     rentang_tanggal: rentangTanggal,
     nama_pengguna: zOptionalText('Pilih pengguna yang valid', 50),
-    jenis_tindakan: z.preprocess((v) => (v === '' ? undefined : v), z.enum([...JENIS_TINDAKAN], { error: 'Pilih jenis tindakan yang tersedia' }).optional()),
+    jenis_tindakan: z.preprocess((v) => (v === '' ? undefined : v), z.enum(JENIS_TINDAKAN, { errorMap: () => ({ message: 'Pilih jenis tindakan yang tersedia' }) }).optional()),
     ...paginationShape,
 });
 //# sourceMappingURL=audit.schema.js.map

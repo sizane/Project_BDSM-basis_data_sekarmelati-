@@ -4,5 +4,16 @@ import { defineConfig } from 'vite';
 // Port 5173 = nilai CORS_ORIGIN bawaan backend (.env.example).
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173 },
+  server: {
+    port: 5174,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',  
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+    strictPort: true,
+    allowedHosts: ['.ngrok-free.app'],
+  },
 });

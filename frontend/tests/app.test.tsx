@@ -247,3 +247,53 @@ describe('laporan & akses', () => {
     expect(await screen.findByRole('button', { name: 'Masuk' })).toBeInTheDocument();
   });
 });
+
+describe('fitur baru: line chart dashboard, toggle sidebar, dan notifikasi sesi ganda', () => {
+  it('dashboard menampilkan grafik statistik pemasukan harian bulan ini', async () => {
+    loginAs('Admin');
+    mockApi({
+      'GET /dashboard/summary': ok({
+        ...summary,
+        total_pemasukan_bulan_ini: 1200000,
+        pemasukan_harian: [
+          { hari: 1, tanggal: '2026-11-01', total_pemasukan: 500000 },
+          { hari: 2, tanggal: '2026-11-02', total_pemasukan: 700000 },
+        ],
+      }),
+    });
+    renderAt('/dashboard');
+    expect(await screen.findByText('Statistik Pemasukan Harian')).toBeInTheDocument();
+    expect(screen.getByText('Rp 1.200.000')).toBeInTheDocument();
+    expect(screen.getByLabelText('Statistik Pemasukan')).toBeInTheDocument();
+  });
+
+  it('sidebar dapat di-hide dan dimunculkan kembali secara persisten melalui icon menu', async () => {
+    loginAs('Admin');
+    mockApi({ 'GET /dashboard/summary': ok(summary) });
+    renderAt('/dashboard');
+    await screen.findByText('Statistik Pemasukan Harian');
+
+    const u = userEvent.setup();
+    const hideBtn = screen.getByRole('button', { name: 'Sembunyikan menu' });
+    expect(hideBtn).toHaveAttribute('aria-expanded', 'true');
+
+    await u.click(hideBtn);
+    const showBtn = screen.getByRole('button', { name: 'Tampilkan menu' });
+    expect(showBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(localStorage.getItem('sidebar_open')).toBe('false');
+
+    await u.click(showBtn);
+    expect(screen.getByRole('button', { name: 'Sembunyikan menu' })).toHaveAttribute('aria-expanded', 'true');
+    expect(localStorage.getItem('sidebar_open')).toBe('true');
+  });
+
+  it('halaman login menampilkan pesan saat sesi digantikan oleh login perangkat lain', async () => {
+    sessionStorage.setItem('auth_notice', 'Sesi Anda telah berakhir karena akun ini login di perangkat lain.');
+    mockApi({});
+    renderAt('/login');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sesi Anda telah berakhir karena akun ini login di perangkat lain.',
+    );
+    expect(sessionStorage.getItem('auth_notice')).toBeNull();
+  });
+});

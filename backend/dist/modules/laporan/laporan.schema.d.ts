@@ -10,7 +10,10 @@ export declare const levelUtangQuery: z.ZodObject<{
     page: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     per_page: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
     level: z.ZodPreprocess<z.ZodOptional<z.ZodEnum<{
-        [x: string]: string;
+        Kritis: "Kritis";
+        Rendah: "Rendah";
+        Sedang: "Sedang";
+        Tinggi: "Tinggi";
     }>>, unknown>;
 }, z.core.$strip>;
 export type LevelUtangQuery = z.infer<typeof levelUtangQuery>;
@@ -25,7 +28,10 @@ export declare const exportQuery: z.ZodObject<{
     bulan: z.ZodPreprocess<z.ZodOptional<z.ZodCoercedNumber<unknown>>, unknown>;
     tahun: z.ZodPreprocess<z.ZodOptional<z.ZodCoercedNumber<unknown>>, unknown>;
     level: z.ZodPreprocess<z.ZodOptional<z.ZodEnum<{
-        [x: string]: string;
+        Kritis: "Kritis";
+        Rendah: "Rendah";
+        Sedang: "Sedang";
+        Tinggi: "Tinggi";
     }>>, unknown>;
 }, z.core.$strip>;
 export type ExportQuery = z.infer<typeof exportQuery>;

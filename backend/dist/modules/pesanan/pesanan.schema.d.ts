@@ -1,8 +1,7 @@
 import { z } from 'zod';
 /**
- * POST /pesanan (TSD 3.3e). Body memakai array `items`, tetapi sp_catat_pesanan_baru
- * (TSD 5.1) baru menerima satu item per pesanan, sehingga dibatasi tepat 1 item.
- * Untuk multi-item: ubah SP agar menerima banyak item, lalu hapus .length(1) di bawah.
+ * POST /pesanan (TSD 3.3e). Body memakai array `items` (1 atau lebih item berbeda
+ * dalam satu pesanan) yang diteruskan ke sp_catat_pesanan_baru sebagai JSON.
  */
 export declare const createPesananBody: z.ZodObject<{
     nama_customer: z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>, z.ZodString>;
