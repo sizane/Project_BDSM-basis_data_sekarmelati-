@@ -17,42 +17,9 @@ interface RiwayatRow {
   status_pesanan: string;
 }
 
-/**
- * TransaksiService: Layanan berbasis OOP yang mendemonstrasikan POLIMORFISME dan ASYNC.
- * - POLIMORFISME: Memproses koleksi instance Transaksi (Pesanan & Pengeluaran) secara seragam.
- * - ASYNC: Mengambil data riwayat transaksi secara asynchronous.
- */
+/** FSD-2.6: pencarian riwayat transaksi lewat view v_riwayat_transaksi (read-only, BR-17). */
 export class TransaksiService {
-  /**
-   * POLIMORFISME: Parameter transaksiList berisi objek kelas dasar Transaksi.
-   * Pada saat runtime, pemanggilan tx.hitungTotal() memicu implementasi spesifik dari subclass.
-   */
-  public hitungAkumulasiPolimorfik(transaksiList: Transaksi[]): {
-    totalPemasukan: number;
-    totalPengeluaran: number;
-    saldoBersih: number;
-  } {
-    let totalPemasukan = 0;
-    let totalPengeluaran = 0;
-
-    for (const tx of transaksiList) {
-      const nominal = tx.hitungTotal(); // Panggilan metode polimorfik
-      if (tx.getJenisTransaksi() === 'PEMASUKAN_PESANAN') {
-        totalPemasukan += nominal;
-      } else {
-        totalPengeluaran += nominal;
-      }
-    }
-
-    return {
-      totalPemasukan,
-      totalPengeluaran,
-      saldoBersih: totalPemasukan - totalPengeluaran,
-    };
-  }
-
-  // --- ASYNC: Pencarian riwayat transaksi lewat view v_riwayat_transaksi ---
-  public async listRiwayatTransaksi(
+  async listRiwayatTransaksi(
     query: ListTransaksiQuery,
   ): Promise<{ data: unknown[]; meta: PaginationMeta }> {
     const where: string[] = [];
@@ -102,7 +69,5 @@ export class TransaksiService {
   }
 }
 
-export const transaksiService = new TransaksiService();
-
-export const listRiwayatTransaksi = (query: ListTransaksiQuery) =>
-  transaksiService.listRiwayatTransaksi(query);
+const transaksiService = new TransaksiService();
+export const listRiwayatTransaksi = transaksiService.listRiwayatTransaksi.bind(transaksiService);

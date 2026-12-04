@@ -27,9 +27,8 @@ const itemSchema = z.object({
 });
 
 /**
- * POST /pesanan (TSD 3.3e). Body memakai array `items`, tetapi sp_catat_pesanan_baru
- * (TSD 5.1) baru menerima satu item per pesanan, sehingga dibatasi tepat 1 item.
- * Untuk multi-item: ubah SP agar menerima banyak item, lalu hapus .length(1) di bawah.
+ * POST /pesanan (TSD 3.3e). Body memakai array `items` (1 atau lebih item berbeda
+ * dalam satu pesanan) yang diteruskan ke sp_catat_pesanan_baru sebagai JSON.
  */
 export const createPesananBody = z.object({
   nama_customer: zText('Nama pelanggan wajib diisi (maks. 100 karakter)', 100),
@@ -38,7 +37,8 @@ export const createPesananBody = z.object({
     .array(itemSchema, {
       error: 'Rincian pesanan wajib diisi',
     })
-    .length(1, 'Satu pesanan saat ini hanya dapat memuat satu item'),
+    .min(1, 'Minimal satu item pesanan wajib diisi')
+    .max(50, 'Maksimal 50 item per pesanan'),
   dp: zMoney({
     required: 'DP harus berupa angka',
     min: 'nonnegative',

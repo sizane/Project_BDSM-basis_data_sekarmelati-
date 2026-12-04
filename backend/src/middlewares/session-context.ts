@@ -1,5 +1,6 @@
 import type { RequestHandler, Request } from 'express';
 import type { DbContext } from '../config/database';
+import { normalizeUserAgent } from '../utils/user-agent';
 
 /**
  * SessionContext: Kelas independen yang merepresentasikan konteks sesi admin yang sedang aktif.
@@ -63,13 +64,12 @@ function normalizeIp(raw: string | undefined): string {
 
 /** Susun konteks DB dari request saat ini (dipanggil ulang setelah authenticate). */
 export function buildDbContext(req: Request): DbContext {
-  const session = new SessionContext(
-    req.user?.adminId ?? null,
-    req.user?.username ?? null,
-    normalizeIp(req.ip),
-    req.user?.role ?? null,
-  );
-  return session.toDbContext();
+  return {
+    adminId: req.user?.adminId ?? null,
+    adminUsername: req.user?.username ?? null,
+    ipAddress: req.clientIp,
+    userAgent: req.userAgent,
+  };
 }
 
 /**
@@ -79,6 +79,7 @@ export function buildDbContext(req: Request): DbContext {
  */
 export const sessionContext: RequestHandler = (req, _res, next) => {
   req.clientIp = normalizeIp(req.ip);
+  req.userAgent = normalizeUserAgent(req.headers['user-agent']);
   req.dbContext = buildDbContext(req);
   req.validated = {};
   next();

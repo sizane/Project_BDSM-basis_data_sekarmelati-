@@ -7,6 +7,8 @@ export interface DbContext {
   adminId: string | null;
   adminUsername: string | null;
   ipAddress: string;
+  /** User-Agent klien; ikut ke SESSION_CONTEXT agar trigger audit mencatat perangkat/browser. */
+  userAgent: string | null;
 }
 
 /** Tipe parameter mssql: instance (sql.VarChar(50)) atau factory tanpa argumen (sql.Int). */
@@ -89,6 +91,7 @@ const SESSION_CONTEXT_SQL = `
 EXEC sys.sp_set_session_context @key = N'admin_id',       @value = @__ctx_admin_id,       @read_only = 0;
 EXEC sys.sp_set_session_context @key = N'admin_username', @value = @__ctx_admin_username, @read_only = 0;
 EXEC sys.sp_set_session_context @key = N'ip_address',     @value = @__ctx_ip_address,     @read_only = 0;
+EXEC sys.sp_set_session_context @key = N'user_agent',     @value = @__ctx_user_agent,     @read_only = 0;
 `;
 
 /**
@@ -108,6 +111,7 @@ export async function runQuery<T = Record<string, any>>(
     request.input('__ctx_admin_id', sql.UniqueIdentifier, ctx.adminId);
     request.input('__ctx_admin_username', sql.VarChar(50), ctx.adminUsername);
     request.input('__ctx_ip_address', sql.VarChar(45), ctx.ipAddress);
+    request.input('__ctx_user_agent', sql.VarChar(500), ctx.userAgent);
     batch = SESSION_CONTEXT_SQL + text;
   }
   return request.query<T>(batch);

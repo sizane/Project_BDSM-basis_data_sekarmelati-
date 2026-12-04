@@ -101,6 +101,7 @@ CREATE TABLE audit_logs (
     old_values NVARCHAR(MAX) NULL CONSTRAINT CK_audit_logs_old_json CHECK (old_values IS NULL OR ISJSON(old_values) = 1),
     new_values NVARCHAR(MAX) NULL CONSTRAINT CK_audit_logs_new_json CHECK (new_values IS NULL OR ISJSON(new_values) = 1),
     ip_address VARCHAR(45) NOT NULL,
+    user_agent VARCHAR(500) NULL,
     created_at DATETIME2 NOT NULL CONSTRAINT DF_audit_logs_created_at DEFAULT SYSUTCDATETIME()
 );
 
