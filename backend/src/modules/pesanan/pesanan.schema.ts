@@ -51,6 +51,21 @@ export const createPesananBody = z.object({
 
 export type CreatePesananBody = z.infer<typeof createPesananBody>;
 
+export const updatePesananBody = z.object({
+  nama_customer: zText('Nama pelanggan wajib diisi (maks. 100 karakter)', 100),
+  no_kontak: zPhone('Nomor kontak wajib diisi dengan benar'),
+  items: z
+    .array(itemSchema, {
+      required_error: 'Rincian pesanan wajib diisi',
+      invalid_type_error: 'Rincian pesanan wajib diisi',
+    })
+    .min(1, 'Minimal satu item pesanan wajib diisi')
+    .max(50, 'Maksimal 50 item per pesanan'),
+  tenggat: zDate('Tenggat pesanan wajib diisi dengan tanggal yang valid'),
+});
+
+export type UpdatePesananBody = z.infer<typeof updatePesananBody>;
+
 export const pesananIdParams = z.object({ id: zUuid('ID pesanan tidak valid') });
 
 export const listPesananQuery = z.object({

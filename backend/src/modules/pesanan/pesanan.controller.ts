@@ -3,7 +3,7 @@ import { AppError, ERRORS } from '../../constants/error-codes';
 import { logger } from '../../utils/logger';
 import { sendPaginated, sendSuccess } from '../../utils/response';
 import { generateNotaPdf, type NotaPesananData } from '../laporan/pdf-generator.service';
-import type { CatatPembayaranBody, CreatePesananBody, ListPesananQuery } from './pesanan.schema';
+import type { CatatPembayaranBody, CreatePesananBody, ListPesananQuery, UpdatePesananBody } from './pesanan.schema';
 import * as pesananService from './pesanan.service';
 
 function requireUser(req: Request) {
@@ -25,6 +25,16 @@ export async function create(req: Request, res: Response): Promise<void> {
   const user = requireUser(req);
   const data = await pesananService.createPesanan(req.validated.body as CreatePesananBody, user.adminId, req.clientIp, req.userAgent);
   sendSuccess(res, data, 'Pesanan berhasil dibuat', 201);
+}
+
+export async function update(req: Request, res: Response): Promise<void> {
+  requireUser(req);
+  const data = await pesananService.updatePesanan(
+    req.validated.params.id as string,
+    req.validated.body as UpdatePesananBody,
+    req.dbContext,
+  );
+  sendSuccess(res, data, 'Pesanan berhasil diperbarui');
 }
 
 export async function catatPembayaran(req: Request, res: Response): Promise<void> {
