@@ -15,8 +15,3 @@ export async function logout(req: Request, res: Response): Promise<void> {
   await authService.logout(req.user, req.clientIp, req.userAgent);
   sendSuccess(res, null, 'Logout berhasil');
 }
-
-export const authController = new AuthController();
-
-export const login = authController.login;
-export const logout = authController.logout;

@@ -102,12 +102,12 @@ export class PengeluaranService {
       'items' in body
         ? body.items
         : [
-          {
-            kategori_pengeluaran: body.kategori_pengeluaran,
-            jumlah: body.jumlah,
-            keterangan: body.keterangan,
-          },
-        ];
+            {
+              kategori_pengeluaran: body.kategori_pengeluaran,
+              jumlah: body.jumlah,
+              keterangan: body.keterangan,
+            },
+          ];
 
     const ids: Array<string | null> = [];
     for (const item of items) {
