@@ -102,6 +102,22 @@ export interface CreatePesananResult {
   status_pesanan: StatusPesanan;
 }
 
+export interface UpdatePesananPayload {
+  nama_customer: string;
+  no_kontak: string;
+  items: { rincian_pesanan: string; kuantitas: number; harga_per_item: number }[];
+  tenggat: string;
+}
+
+export interface UpdatePesananResult {
+  pesanan_id: string;
+  no_pesanan: string;
+  harga_total: number;
+  total_dibayar: number;
+  sisa_piutang: number;
+  status_pesanan: StatusPesanan;
+}
+
 export interface CatatPembayaranPayload {
   tanggal_bayar: string;
   jumlah: number;

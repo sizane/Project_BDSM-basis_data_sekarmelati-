@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { StatusBadge } from '../../components/ui/Badges';
+import { useAuth } from '../../context/AuthContext';
 import { useApiGet } from '../../hooks/useApiGet';
 import { downloadPdf } from '../../lib/download';
 import { formatRupiah, formatTanggal, NAMA_BULAN } from '../../lib/format';
@@ -10,6 +11,8 @@ import type { PesananDetail } from '../../types/api';
 /** SCR-05: nota pesanan (hanya baca). Pembayaran dicatat di SCR-06. */
 export function DetailPesananPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const canEdit = user?.role === 'Admin' || user?.role === 'Pemilik';
   const flash = (useLocation().state as { flash?: string } | null)?.flash;
   const { data: d, loading, error, reload } = useApiGet<PesananDetail>(`/pesanan/${id}`);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -58,6 +61,9 @@ export function DetailPesananPage() {
           <div className="toolbar no-print">
             {d.status_pesanan === 'Belum Lunas' && (
               <Link to={`/pesanan/${d.pesanan_id}/pembayaran`} className="btn btn-primary">Catat pembayaran</Link>
+            )}
+            {canEdit && (
+              <Link to={`/pesanan/${d.pesanan_id}/edit`} className="btn btn-secondary">Edit pesanan</Link>
             )}
             <button type="button" className="btn btn-secondary" onClick={handleDownloadPdf} disabled={downloadingPdf}>
               {downloadingPdf ? 'Menyiapkan PDF...' : 'Cetak nota'}

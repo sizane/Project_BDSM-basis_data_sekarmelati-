@@ -10,6 +10,7 @@ import { LabaRugiPage } from '../pages/laporan/LabaRugiPage';
 import { LevelUtangPage } from '../pages/laporan/LevelUtangPage';
 import { CatatPembayaranPage } from '../pages/pesanan/CatatPembayaranPage';
 import { DetailPesananPage } from '../pages/pesanan/DetailPesananPage';
+import { EditPesananPage } from '../pages/pesanan/EditPesananPage';
 import { PesananListPage } from '../pages/pesanan/PesananListPage';
 import { TambahPesananPage } from '../pages/pesanan/TambahPesananPage';
 import { PengeluaranPage } from '../pages/pengeluaran/PengeluaranPage';
@@ -40,6 +41,12 @@ export function AppRoutes() {
               <Route path="/laporan/laba-rugi" element={<LabaRugiPage />} />
               <Route path="/laporan/ekspor" element={<EksporLaporanPage />} />
               <Route path="/health" element={<SystemHealthPage />} />
+            </Route>
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['Pemilik', 'Admin']} />}>
+            <Route element={<MainLayout />}>
+              <Route path="/pesanan/:id/edit" element={<EditPesananPage />} />
             </Route>
           </Route>
 
