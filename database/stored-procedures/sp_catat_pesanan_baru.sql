@@ -6,7 +6,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_catat_pesanan_baru
     @items_json NVARCHAR(MAX),
     @dp DECIMAL(12, 2) = 0,
     @tenggat DATE,
-    @ip_address VARCHAR(45)
+    @ip_address VARCHAR(45),
+    @user_agent VARCHAR(500) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -66,6 +67,7 @@ BEGIN
     EXEC sp_set_session_context @key = N'admin_id', @value = @admin_id;
     EXEC sp_set_session_context @key = N'admin_username', @value = @admin_username;
     EXEC sp_set_session_context @key = N'ip_address', @value = @ip_address;
+    EXEC sp_set_session_context @key = N'user_agent', @value = @user_agent;
 
     BEGIN TRY
         BEGIN TRANSACTION;

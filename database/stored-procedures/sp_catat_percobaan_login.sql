@@ -2,7 +2,8 @@
 CREATE OR ALTER PROCEDURE dbo.sp_catat_percobaan_login
     @username VARCHAR(50),
     @success BIT,
-    @ip_address VARCHAR(45)
+    @ip_address VARCHAR(45),
+    @user_agent VARCHAR(500) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -11,6 +12,7 @@ BEGIN
     IF @admin_id IS NULL RETURN;
 
     EXEC sp_set_session_context @key = N'ip_address', @value = @ip_address;
+    EXEC sp_set_session_context @key = N'user_agent', @value = @user_agent;
 
     IF @success = 1
     BEGIN

@@ -10,8 +10,9 @@ BEGIN
     DECLARE @admin_id UNIQUEIDENTIFIER = TRY_CAST(SESSION_CONTEXT(N'admin_id') AS UNIQUEIDENTIFIER);
     DECLARE @admin_username VARCHAR(50) = ISNULL(CAST(SESSION_CONTEXT(N'admin_username') AS VARCHAR(50)), 'system');
     DECLARE @ip VARCHAR(45) = ISNULL(CAST(SESSION_CONTEXT(N'ip_address') AS VARCHAR(45)), 'unknown');
+    DECLARE @ua VARCHAR(500) = CAST(SESSION_CONTEXT(N'user_agent') AS VARCHAR(500));
 
-    INSERT INTO dbo.audit_logs (admin_id, admin_username, action_type, resource_type, resource_id, old_values, new_values, ip_address)
+    INSERT INTO dbo.audit_logs (admin_id, admin_username, action_type, resource_type, resource_id, old_values, new_values, ip_address, user_agent)
     SELECT
         @admin_id,
         @admin_username,
@@ -23,7 +24,8 @@ BEGIN
                    FOR JSON PATH, WITHOUT_ARRAY_WRAPPER) END,
         (SELECT i.no_pesanan AS no_pesanan, i.harga_total AS harga_total, i.status_pesanan AS status_pesanan
          FOR JSON PATH, WITHOUT_ARRAY_WRAPPER),
-        @ip
+        @ip,
+        @ua
     FROM inserted i
     LEFT JOIN deleted d ON d.pesanan_id = i.pesanan_id;
 END;
