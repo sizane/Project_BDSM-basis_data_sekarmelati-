@@ -1,165 +1,224 @@
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { api } from '../../services/api';
-import type { ApiResponse, PesananDetail } from '../../types/api';
+import { useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert';
+import { StatusBadge } from '../../components/ui/Badges';
+import { useApiGet } from '../../hooks/useApiGet';
+import { downloadPdf } from '../../lib/download';
+import { formatRupiah, formatTanggal, NAMA_BULAN } from '../../lib/format';
+import type { PesananDetail } from '../../types/api';
 
-export const DetailPesananPage: React.FC = () => {
+/** SCR-05: nota pesanan (hanya baca). Pembayaran dicatat di SCR-06. */
+export function DetailPesananPage() {
   const { id } = useParams<{ id: string }>();
-  const [detail, setDetail] = useState<PesananDetail | null>(null);
-  const [jumlahBayar, setJumlahBayar] = useState<number>(0);
-  const [jenisBayar, setJenisBayar] = useState<'Cicilan' | 'Pelunasan'>('Cicilan');
-  const [error, setError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const flash = (useLocation().state as { flash?: string } | null)?.flash;
+  const { data: d, loading, error, reload } = useApiGet<PesananDetail>(`/pesanan/${id}`);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
-  const loadDetail = async () => {
+  const handleDownloadPdf = async () => {
+    if (!id) return;
+    setPdfError(null);
+    setDownloadingPdf(true);
     try {
-      const res = await api.get<ApiResponse<PesananDetail>>(`/pesanan/${id}`);
-      setDetail(res.data.data);
+      await downloadPdf(`/pesanan/${id}/nota`, {});
     } catch (err) {
-      console.error(err);
+      setPdfError(err instanceof Error ? err.message : 'Gagal mengunduh PDF nota');
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
-  useEffect(() => {
-    loadDetail();
-  }, [id]);
+  if (loading) return <div>Memuat detail pesanan...</div>;
+  if (error || !d) {
+    return (
+      <div>
+        <Alert kind="error" onRetry={reload}>{error ?? 'Pesanan tidak ditemukan.'}</Alert>
+        <Link to="/pesanan" className="btn btn-secondary">Kembali ke daftar pesanan</Link>
+      </div>
+    );
+  }
 
-  const handleBayarSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSuccessMsg(null);
-
-    const todayStr = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().split('T')[0];
-
-    try {
-      await api.post(`/pesanan/${id}/pembayaran`, {
-        tanggal_bayar: todayStr,
-        jumlah: jumlahBayar,
-        jenis_pembayaran: jenisBayar,
-      });
-
-      setSuccessMsg('Pembayaran berhasil dicatat!');
-      setJumlahBayar(0);
-      loadDetail();
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response) {
-        setError(err.response.data.message || 'Gagal mencatat pembayaran');
-      }
-    }
+  const minNotaRows = 12;
+  const emptyRowCount = Math.max(0, minNotaRows - d.items.length);
+  const formatTanggalIndo = (value: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+    if (!m) return value;
+    const bulan = NAMA_BULAN[Number(m[2]) - 1];
+    return bulan ? `${Number(m[3])} ${bulan} ${m[1]}` : value;
   };
-
-  if (!detail) return <div>Memuat detail pesanan...</div>;
 
   return (
     <div>
-      <h2>Nota Pesanan: {detail.no_pesanan}</h2>
-      
-      <div className="grid-3" style={{ marginTop: '1.5rem' }}>
-        <div className="card">
-          <div className="stat-label">Pelanggan</div>
-          <div className="stat-value" style={{ fontSize: '1.1rem' }}>{detail.customer.nama_customer}</div>
-          <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>No: {detail.customer.no_kontak}</div>
-        </div>
-
-        <div className="card">
-          <div className="stat-label">Ringkasan Tagihan</div>
-          <div>Total: <strong>Rp {detail.harga_total.toLocaleString('id-ID')}</strong></div>
-          <div>Dibayar: <strong style={{ color: 'var(--primary)' }}>Rp {detail.total_dibayar.toLocaleString('id-ID')}</strong></div>
-          <div>Sisa Piutang: <strong style={{ color: 'var(--danger-text)' }}>Rp {detail.sisa_piutang.toLocaleString('id-ID')}</strong></div>
-        </div>
-
-        <div className="card">
-          <div className="stat-label">Status & Tenggat</div>
-          <div style={{ margin: '0.4rem 0' }}>
-            <span className={`badge ${detail.status_pesanan === 'Lunas' ? 'badge-lunas' : 'badge-belum-lunas'}`}>
-              {detail.status_pesanan}
-            </span>
+      <div className="no-print">
+        <div className="page-header">
+          <div>
+            <h2>Nota Pesanan {d.no_pesanan}</h2>
+            <p className="page-subtitle">Dicatat oleh {d.dicatat_oleh}</p>
           </div>
-          <div style={{ fontSize: '0.85rem' }}>Tenggat: {detail.tenggat}</div>
+          <div className="toolbar no-print">
+            {d.status_pesanan === 'Belum Lunas' && (
+              <Link to={`/pesanan/${d.pesanan_id}/pembayaran`} className="btn btn-primary">Catat pembayaran</Link>
+            )}
+            <button type="button" className="btn btn-secondary" onClick={handleDownloadPdf} disabled={downloadingPdf}>
+              {downloadingPdf ? 'Menyiapkan PDF...' : 'Cetak nota'}
+            </button>
+            <Link to="/pesanan" className="btn btn-secondary">Kembali</Link>
+          </div>
+        </div>
+
+        {pdfError && <Alert kind="error">{pdfError}</Alert>}
+        {flash && <Alert kind="success">{flash}</Alert>}
+
+        <div className="grid-3">
+          <div className="card">
+            <div className="stat-label">Pelanggan</div>
+            <div className="stat-value stat-small">{d.customer.nama_customer}</div>
+            <div className="muted">{d.customer.no_kontak}</div>
+          </div>
+          <div className="card">
+            <div className="stat-label">Tagihan</div>
+            <dl className="kv">
+              <div><dt>Total</dt><dd>{formatRupiah(d.harga_total)}</dd></div>
+              <div><dt>Dibayar</dt><dd>{formatRupiah(d.total_dibayar)}</dd></div>
+              <div><dt>Sisa piutang</dt><dd className={d.sisa_piutang > 0 ? 'text-danger' : ''}>{formatRupiah(d.sisa_piutang)}</dd></div>
+            </dl>
+          </div>
+          <div className="card">
+            <div className="stat-label">Status</div>
+            <div style={{ margin: '0.4rem 0' }}><StatusBadge status={d.status_pesanan} /></div>
+            <dl className="kv">
+              <div><dt>Tanggal masuk</dt><dd>{formatTanggal(d.tanggal_masuk)}</dd></div>
+              <div><dt>Tenggat</dt><dd>{formatTanggal(d.tenggat)}</dd></div>
+              {d.tanggal_lunas && <div><dt>Lunas pada</dt><dd>{formatTanggal(d.tanggal_lunas)}</dd></div>}
+            </dl>
+          </div>
+        </div>
+
+        <div className="card">
+          <h3 className="card-title">Rincian pesanan</h3>
+          <div className="table-container">
+            <table className="data-table">
+              <thead><tr><th>Rincian</th><th className="num">Qty</th><th className="num">Harga per item</th><th className="num">Subtotal</th></tr></thead>
+              <tbody>
+                {d.items.map((item, i) => (
+                  <tr key={item.item_id ?? i}>
+                    <td>{item.rincian_pesanan}</td>
+                    <td className="num">{item.kuantitas}</td>
+                    <td className="num">{formatRupiah(item.harga_per_item)}</td>
+                    <td className="num">{formatRupiah(item.subtotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="card">
+          <h3 className="card-title">Riwayat pembayaran</h3>
+          <div className="table-container">
+            <table className="data-table">
+              <thead><tr><th>Tanggal</th><th>Jenis</th><th className="num">Nominal</th></tr></thead>
+              <tbody>
+                {d.riwayat_pembayaran.length === 0 ? (
+                  <tr><td colSpan={3} className="state-cell">Belum ada pembayaran tercatat.</td></tr>
+                ) : (
+                  d.riwayat_pembayaran.map((p) => (
+                    <tr key={p.pembayaran_id}>
+                      <td>{formatTanggal(p.tanggal_bayar)}</td>
+                      <td><span className="badge badge-rendah">{p.jenis_pembayaran}</span></td>
+                      <td className="num">{formatRupiah(p.jumlah)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <div className="card">
-        <h3 className="card-title">Rincian Barang / Jahit</h3>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Rincian Barang</th>
-              <th>Qty</th>
-              <th>Harga / Item</th>
-              <th>Subtotal</th>
-            </tr>
-          </thead>
-          <tbody>
-            {detail.items.map((item, idx) => (
-              <tr key={idx}>
-                <td>{item.rincian_pesanan}</td>
-                <td>{item.kuantitas}</td>
-                <td>Rp {item.harga_per_item.toLocaleString('id-ID')}</td>
-                <td>Rp {((item.subtotal ?? (item.kuantitas * item.harga_per_item))).toLocaleString('id-ID')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <div className="nota-print-only">
+        <div className="nota-sheet">
+          <div className="nota-header">
+            <div className="nota-brand">
+              <div className="nota-monogram" aria-hidden="true">
+                <span className="nota-monogram-s">S</span>
+                <span className="nota-monogram-m">M</span>
+              </div>
+              <div className="nota-company">
+                <div className="nota-company-name">CV Sekar Melati</div>
+                <div className="nota-company-sub">Konveksi, Jahit &amp; Bordir</div>
+                <div className="nota-company-sub">Keuangan &amp; Layanan Pesanan</div>
+                <div className="nota-company-tagline">
+                  Menerima berbagai pesanan konveksi
+                  <br />
+                  Seragam, jaket, kaos, kemeja, almamater, dll
+                </div>
+              </div>
+            </div>
 
-      <div className="grid-3">
-        <div className="card" style={{ gridColumn: 'span 2' }}>
-          <h3 className="card-title">Riwayat Pembayaran</h3>
-          <table className="data-table">
+            <div className="nota-meta-right">
+              <div className="nota-dotted-row">Tanggal: {formatTanggalIndo(d.tanggal_masuk)}</div>
+              <div className="nota-kepada-label">Kepada</div>
+              <div className="nota-dotted-row">Nama : {d.customer.nama_customer}</div>
+              <div className="nota-dotted-row">No/Telp : {d.customer.no_kontak || '-'}</div>
+            </div>
+          </div>
+
+          <div className="nota-number-bar">
+            <div className="nota-no-text">NOTA NO. {d.no_pesanan}</div>
+            <div className="nota-tenggat-text">Tenggat: {formatTanggalIndo(d.tenggat)}</div>
+          </div>
+
+          <table className="nota-table">
             <thead>
               <tr>
-                <th>Tanggal</th>
-                <th>Jenis</th>
-                <th>Nominal</th>
+                <th style={{ width: '14%' }}>BANYAKNYA</th>
+                <th style={{ width: '46%' }}>NAMA BARANG</th>
+                <th style={{ width: '20%' }}>HARGA</th>
+                <th style={{ width: '20%' }}>JUMLAH</th>
               </tr>
             </thead>
             <tbody>
-              {detail.riwayat_pembayaran.map((p) => (
-                <tr key={p.pembayaran_id}>
-                  <td>{p.tanggal_bayar}</td>
-                  <td><span className="badge badge-rendah">{p.jenis_pembayaran}</span></td>
-                  <td>Rp {p.jumlah.toLocaleString('id-ID')}</td>
+              {d.items.map((item, idx) => {
+                const subtotal = item.subtotal ?? item.kuantitas * item.harga_per_item;
+                return (
+                  <tr key={item.item_id ?? idx}>
+                    <td style={{ textAlign: 'center' }}>{item.kuantitas}</td>
+                    <td>{item.rincian_pesanan}</td>
+                    <td style={{ textAlign: 'right' }}>{item.harga_per_item.toLocaleString('id-ID')}</td>
+                    <td style={{ textAlign: 'right' }}>{subtotal.toLocaleString('id-ID')}</td>
+                  </tr>
+                );
+              })}
+              {Array.from({ length: emptyRowCount }).map((_, idx) => (
+                <tr key={`empty-${idx}`}>
+                  <td>&nbsp;</td>
+                  <td>&nbsp;</td>
+                  <td>&nbsp;</td>
+                  <td>&nbsp;</td>
                 </tr>
               ))}
+              <tr className="nota-total-row">
+                <td colSpan={3} className="nota-total-label">Jumlah Rp.</td>
+                <td className="nota-total-value">{d.harga_total.toLocaleString('id-ID')}</td>
+              </tr>
             </tbody>
           </table>
-        </div>
 
-        {detail.status_pesanan === 'Belum Lunas' && (
-          <div className="card">
-            <h3 className="card-title">Catat Pembayaran</h3>
-            {error && <div className="alert alert-error">{error}</div>}
-            {successMsg && <div className="alert" style={{ background: 'var(--status-lunas-bg)', color: 'var(--status-lunas-text)' }}>{successMsg}</div>}
-
-            <form onSubmit={handleBayarSubmit}>
-              <div className="form-group">
-                <label className="form-label">Jenis Pembayaran</label>
-                <select className="form-select" value={jenisBayar} onChange={(e) => setJenisBayar(e.target.value as 'Cicilan' | 'Pelunasan')}>
-                  <option value="Cicilan">Cicilan</option>
-                  <option value="Pelunasan">Pelunasan</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Nominal Pembayaran (Rp)</label>
-                <input
-                  type="number"
-                  className="form-input"
-                  value={jumlahBayar}
-                  max={detail.sisa_piutang}
-                  onChange={(e) => setJumlahBayar(Number(e.target.value))}
-                  required
-                />
-              </div>
-
-              <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                Simpan Pembayaran
-              </button>
-            </form>
+          <div className="nota-footer-summary">
+            <div>
+              <div>Status Pembayaran : {d.status_pesanan}</div>
+              <div>Total Dibayar : Rp {d.total_dibayar.toLocaleString('id-ID')}</div>
+              <div>Sisa Piutang : Rp {d.sisa_piutang.toLocaleString('id-ID')}</div>
+            </div>
+            <div className="nota-sign-box">
+              <div>Hormat Kami,</div>
+              <div className="nota-sign-space" />
+              <div>({d.dicatat_oleh})</div>
+            </div>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
-};
+}

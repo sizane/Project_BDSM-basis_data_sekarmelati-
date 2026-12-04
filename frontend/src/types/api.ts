@@ -139,12 +139,23 @@ export interface PengeluaranRow {
   keterangan: string | null;
 }
 
-export interface CreatePengeluaranPayload {
-  tanggal_pengeluaran: string;
+export interface CreatePengeluaranItem {
   kategori_pengeluaran: KategoriPengeluaran;
   jumlah: number;
   keterangan?: string;
 }
+
+export type CreatePengeluaranPayload =
+  | {
+      tanggal_pengeluaran: string;
+      kategori_pengeluaran: KategoriPengeluaran;
+      jumlah: number;
+      keterangan?: string;
+    }
+  | {
+      tanggal_pengeluaran: string;
+      items: CreatePengeluaranItem[];
+    };
 
 export interface LabaRugi {
   bulan: number;
@@ -174,5 +185,22 @@ export interface AuditLogItem {
   old_values: unknown;
   new_values: unknown;
   ip_address: string;
+  /** Header User-Agent mentah saat tindakan dilakukan; null/tidak ada untuk entri lama. */
+  user_agent?: string | null;
+  perangkat?: Perangkat | null;
   created_at: string;
+}
+
+export interface Perangkat {
+  browser: string;
+  os: string;
+  device: string;
+}
+
+/** Respons POST /piutang/notifikasi (penerima sudah disamarkan oleh backend). */
+export interface NotifikasiPiutangResult {
+  terkirim: boolean;
+  jumlah_pesanan: number;
+  total_sisa_piutang: number;
+  penerima: string[];
 }
