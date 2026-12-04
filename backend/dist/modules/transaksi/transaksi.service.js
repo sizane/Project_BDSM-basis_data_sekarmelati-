@@ -2,36 +2,8 @@ import { p, runQuery } from '../../config/database';
 import { escapeLike } from '../../utils/sanitizer';
 import { formatSqlDate, toSqlDate } from '../../utils/date';
 import { buildMeta, offsetOf } from '../../utils/response';
-import { Transaksi } from '../pesanan/pesanan.service';
-/**
- * TransaksiService: Layanan berbasis OOP yang mendemonstrasikan POLIMORFISME dan ASYNC.
- * - POLIMORFISME: Memproses koleksi instance Transaksi (Pesanan & Pengeluaran) secara seragam.
- * - ASYNC: Mengambil data riwayat transaksi secara asynchronous.
- */
+/** FSD-2.6: pencarian riwayat transaksi lewat view v_riwayat_transaksi (read-only, BR-17). */
 export class TransaksiService {
-    /**
-     * POLIMORFISME: Parameter transaksiList berisi objek kelas dasar Transaksi.
-     * Pada saat runtime, pemanggilan tx.hitungTotal() memicu implementasi spesifik dari subclass.
-     */
-    hitungAkumulasiPolimorfik(transaksiList) {
-        let totalPemasukan = 0;
-        let totalPengeluaran = 0;
-        for (const tx of transaksiList) {
-            const nominal = tx.hitungTotal(); // Panggilan metode polimorfik
-            if (tx.getJenisTransaksi() === 'PEMASUKAN_PESANAN') {
-                totalPemasukan += nominal;
-            }
-            else {
-                totalPengeluaran += nominal;
-            }
-        }
-        return {
-            totalPemasukan,
-            totalPengeluaran,
-            saldoBersih: totalPemasukan - totalPengeluaran,
-        };
-    }
-    // --- ASYNC: Pencarian riwayat transaksi lewat view v_riwayat_transaksi ---
     async listRiwayatTransaksi(query) {
         const where = [];
         const params = [];
@@ -70,6 +42,6 @@ export class TransaksiService {
         };
     }
 }
-export const transaksiService = new TransaksiService();
-export const listRiwayatTransaksi = (query) => transaksiService.listRiwayatTransaksi(query);
+const transaksiService = new TransaksiService();
+export const listRiwayatTransaksi = transaksiService.listRiwayatTransaksi.bind(transaksiService);
 //# sourceMappingURL=transaksi.service.js.map

@@ -1,7 +1,46 @@
 import type { Request } from 'express';
 import { type AssignableRole } from '../../constants/roles';
 import type { CreateAdminBody, ListAdminsQuery } from './admin.schema';
-export declare function listAdmins(query: ListAdminsQuery): Promise<{
+export declare class AdminService {
+    listAdmins(query: ListAdminsQuery): Promise<{
+        data: {
+            admin_id: string;
+            username: string;
+            full_name: string;
+            role: "Admin" | "Pemilik";
+            is_active: boolean;
+            last_login_at: string | null;
+            created_at: string;
+        }[];
+        meta: import("../../types/api-response").PaginationMeta;
+    }>;
+    /** Pemilik boleh melihat semua admin; Admin hanya dirinya sendiri (prinsip least privilege). */
+    getAdmin(req: Request, id: string): Promise<{
+        admin_id: string;
+        username: string;
+        full_name: string;
+        role: "Admin" | "Pemilik";
+        is_active: boolean;
+        last_login_at: string | null;
+        created_at: string;
+    }>;
+    createAdmin(req: Request, body: CreateAdminBody): Promise<{
+        admin_id: string;
+        username: string;
+        full_name: string;
+        role: "Admin" | "Pemilik";
+    }>;
+    updateRole(req: Request, id: string, role: AssignableRole): Promise<{
+        admin_id: string;
+        username: string;
+        full_name: string;
+        role: "Admin" | "Pemilik";
+        is_active: boolean;
+        last_login_at: string | null;
+        created_at: string;
+    }>;
+}
+export declare const listAdmins: (query: ListAdminsQuery) => Promise<{
     data: {
         admin_id: string;
         username: string;
@@ -13,8 +52,7 @@ export declare function listAdmins(query: ListAdminsQuery): Promise<{
     }[];
     meta: import("../../types/api-response").PaginationMeta;
 }>;
-/** Pemilik boleh melihat semua admin; Admin hanya dirinya sendiri (prinsip least privilege). */
-export declare function getAdmin(req: Request, id: string): Promise<{
+export declare const getAdmin: (req: Request, id: string) => Promise<{
     admin_id: string;
     username: string;
     full_name: string;
@@ -23,13 +61,13 @@ export declare function getAdmin(req: Request, id: string): Promise<{
     last_login_at: string | null;
     created_at: string;
 }>;
-export declare function createAdmin(req: Request, body: CreateAdminBody): Promise<{
+export declare const createAdmin: (req: Request, body: CreateAdminBody) => Promise<{
     admin_id: string;
     username: string;
     full_name: string;
-    role: string;
+    role: "Admin" | "Pemilik";
 }>;
-export declare function updateRole(req: Request, id: string, role: AssignableRole): Promise<{
+export declare const updateRole: (req: Request, id: string, role: AssignableRole) => Promise<{
     admin_id: string;
     username: string;
     full_name: string;

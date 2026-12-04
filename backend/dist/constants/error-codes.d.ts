@@ -23,12 +23,16 @@ export declare const ERRORS: {
     readonly AUTH_REQUIRED: ErrorDef;
     readonly AUTH_INVALID: ErrorDef;
     readonly AUTH_FORBIDDEN: ErrorDef;
+    readonly AUTH_SESSION_REPLACED: ErrorDef;
     readonly LOCKED: ErrorDef;
     readonly NOT_FOUND_PESANAN: ErrorDef;
     readonly NOT_FOUND_ROUTE: ErrorDef;
     readonly NOT_FOUND_ADMIN: ErrorDef;
     readonly CONFLICT_USERNAME: ErrorDef;
     readonly CONFLICT_LAST_OWNER: ErrorDef;
+    readonly MAIL_NOT_CONFIGURED: ErrorDef;
+    readonly MAIL_SEND_FAILED: ErrorDef;
+    readonly MAIL_COOLDOWN: ErrorDef;
     readonly SYS_DATABASE: ErrorDef;
     readonly SYS_PDF: ErrorDef;
     readonly SYS_UNEXPECTED: ErrorDef;

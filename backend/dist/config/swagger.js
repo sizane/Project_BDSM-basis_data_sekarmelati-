@@ -1,4 +1,6 @@
 /** Spesifikasi OpenAPI 3.0 untuk Swagger UI di /api-docs. */
+import { response } from "express";
+import { summary } from "../modules/dashboard/dashboard.controller";
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
 const errorResponse = (description) => ({
     description,
@@ -194,6 +196,20 @@ export const swaggerSpec = {
                 responses: { 200: okList('OK', { type: 'object' }), 401: e401, 503: e503 },
             },
         },
+        '/piutang/notifikasi': {
+            post: {
+                tags: ['Piutang'], security: secured,
+                summary: 'Kirim ringkasan piutang lewat tenggat / mendekati tenggat ke email pemilik',
+                description: 'Penerima diambil dari OWNER_EMAIL. Tidak mengirim email bila tidak ada pesanan yang perlu perhatian (terkirim=false). Jeda minimal 2 menit antar pengiriman manual. Tercatat di audit log sebagai PIUTANG_NOTIFIED.',
+                responses: {
+                    200: ok('Terkirim, atau tidak ada yang perlu dikirim', { type: 'object', properties: { terkirim: { type: 'boolean' }, jumlah_pesanan: { type: 'integer' }, total_sisa_piutang: { type: 'number' }, penerima: { type: 'array', items: { type: 'string', example: 's***o@domain.com' } } } }),
+                    401: e401, 403: e403,
+                    429: errorResponse('ERR-MAIL-03: baru saja dikirim'),
+                    502: errorResponse('ERR-MAIL-02: gagal mengirim email'),
+                    503: errorResponse('ERR-MAIL-01: SMTP / OWNER_EMAIL belum dikonfigurasi'),
+                },
+            },
+        },
         '/riwayat-transaksi': {
             get: {
                 tags: ['Riwayat Transaksi'], summary: 'Cari riwayat transaksi (SCR-08)', security: secured,
@@ -243,7 +259,17 @@ export const swaggerSpec = {
                     q('jenis_tindakan', { type: 'string', enum: ['Tambah', 'Edit', 'Hapus', 'Login', 'Logout', 'AksesDitolak'] }),
                     ...pagination,
                 ],
+                description: 'Setiap entri memuat user_agent (mentah) dan perangkat {browser, os, device} dari header User-Agent saat tindakan dilakukan; null untuk entri lama.',
                 responses: { 200: okList('OK', { type: 'object' }), 401: e401, 403: e403, 422: e422 },
+            },
+        },
+        '/health': {
+            get: {
+                tags: ['BPJS'], summary: 'Cek kesehatan sistem',
+                parameters: [
+                    q('sehat', { type: "string", example: 'alhamdulliah' })
+                ],
+                responses: { 200: ok('Berhasil di cek') }
             },
         },
     },

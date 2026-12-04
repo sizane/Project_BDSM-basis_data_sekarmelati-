@@ -10,7 +10,12 @@ export declare const listAuditLogsQuery: z.ZodObject<{
     }, string | undefined>>;
     nama_pengguna: z.ZodPreprocess<z.ZodOptional<z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>, z.ZodString>>, unknown>;
     jenis_tindakan: z.ZodPreprocess<z.ZodOptional<z.ZodEnum<{
-        [x: string]: string;
+        AksesDitolak: "AksesDitolak";
+        Edit: "Edit";
+        Hapus: "Hapus";
+        Login: "Login";
+        Logout: "Logout";
+        Tambah: "Tambah";
     }>>, unknown>;
 }, z.core.$strip>;
 export type ListAuditLogsQuery = z.infer<typeof listAuditLogsQuery>;

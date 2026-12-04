@@ -4,6 +4,8 @@ export interface DbContext {
     adminId: string | null;
     adminUsername: string | null;
     ipAddress: string;
+    /** User-Agent klien; ikut ke SESSION_CONTEXT agar trigger audit mencatat perangkat/browser. */
+    userAgent: string | null;
 }
 /** Tipe parameter mssql: instance (sql.VarChar(50)) atau factory tanpa argumen (sql.Int). */
 export type SqlType = sql.ISqlType | (() => sql.ISqlType);

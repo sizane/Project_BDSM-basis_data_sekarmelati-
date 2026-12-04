@@ -17,10 +17,14 @@ export interface LoginResult {
  * - Akun yang masih terkunci ditolak SEBELUM memanggil SP agar masa kunci tidak diperpanjang.
  * - Pesan gagal selalu generik (ERR-AUTH-02), tidak membedakan username salah / password salah / akun nonaktif.
  */
-export declare function login(username: string, password: string, ip: string): Promise<LoginResult>;
-/**
- * Logout: jti token dicatat ke revoked_tokens (dicek authenticate sampai token kedaluwarsa)
- * dan LOGOUT ditulis ke audit log. Token yang sudah lewat masa berlakunya dibersihkan sekalian.
- */
-export declare function logout(user: AuthUser, ip: string): Promise<void>;
+export declare class AuthService {
+    login(username: string, password: string, ip: string, userAgent?: string | null): Promise<LoginResult>;
+    /**
+     * Logout: jti token dicatat ke revoked_tokens (dicek authenticate sampai token kedaluwarsa)
+     * dan LOGOUT ditulis ke audit log. Token yang sudah lewat masa berlakunya dibersihkan sekalian.
+     */
+    logout(user: AuthUser, ip: string, userAgent?: string | null): Promise<void>;
+}
+export declare const login: (username: string, password: string, ip: string, userAgent?: string | null) => Promise<LoginResult>;
+export declare const logout: (user: AuthUser, ip: string, userAgent?: string | null) => Promise<void>;
 //# sourceMappingURL=auth.service.d.ts.map

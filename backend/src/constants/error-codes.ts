@@ -31,6 +31,7 @@ export const ERRORS = {
   AUTH_REQUIRED: def('ERR-AUTH-01', 'Anda harus login untuk mengakses halaman ini', 401),
   AUTH_INVALID: def('ERR-AUTH-02', 'Username atau password tidak valid', 401),
   AUTH_FORBIDDEN: def('ERR-AUTH-03', 'Anda tidak memiliki izin untuk mengakses halaman ini.', 403),
+  AUTH_SESSION_REPLACED: def('ERR-AUTH-04', 'Sesi Anda telah berakhir karena akun ini login di perangkat lain.', 401),
   LOCKED: def('ERR-LOCK-01', 'Akun dikunci sementara. Coba lagi dalam 15 menit.', 403),
 
   // --- Tidak ditemukan (404) ---

@@ -11,12 +11,14 @@ export declare const createAdminBody: z.ZodObject<{
     password: z.ZodString;
     full_name: z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>, z.ZodString>;
     role: z.ZodEnum<{
-        [x: string]: string;
+        Admin: "Admin";
+        Pemilik: "Pemilik";
     }>;
 }, z.core.$strip>;
 export declare const updateRoleBody: z.ZodObject<{
     role: z.ZodEnum<{
-        [x: string]: string;
+        Admin: "Admin";
+        Pemilik: "Pemilik";
     }>;
 }, z.core.$strip>;
 export type CreateAdminBody = z.infer<typeof createAdminBody>;

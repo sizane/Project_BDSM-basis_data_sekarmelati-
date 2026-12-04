@@ -9,6 +9,8 @@ const semuaRole = checkRole(ROLES.PEMILIK, ROLES.ADMIN);
 router.get('/', semuaRole, validate({ query: listPesananQuery }), controller.list);
 router.post('/', semuaRole, validate({ body: createPesananBody }), controller.create);
 router.get('/:id', semuaRole, validate({ params: pesananIdParams }), controller.detail);
+router.get('/:id/nota', semuaRole, validate({ params: pesananIdParams }), controller.cetakNota);
+router.get('/:id/nota', semuaRole, validate({ params: pesananIdParams }), controller.cetakNota);
 router.post('/:id/pembayaran', semuaRole, validate({ params: pesananIdParams, body: catatPembayaranBody }), controller.catatPembayaran);
 export default router;
 //# sourceMappingURL=pesanan.routes.js.map

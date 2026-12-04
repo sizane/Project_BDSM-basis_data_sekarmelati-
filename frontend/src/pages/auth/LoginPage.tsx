@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Alert } from '../../components/ui/Alert';
 import { Field } from '../../components/ui/Field';
@@ -14,6 +14,14 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const notice = sessionStorage.getItem('auth_notice');
+    if (notice) {
+      setError(notice);
+      sessionStorage.removeItem('auth_notice');
+    }
+  }, []);
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 

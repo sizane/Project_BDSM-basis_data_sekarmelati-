@@ -6,5 +6,6 @@ import * as controller from './piutang.controller';
 import { listPiutangQuery } from './piutang.schema';
 const router = Router();
 router.get('/', checkRole(ROLES.PEMILIK, ROLES.ADMIN), validate({ query: listPiutangQuery }), controller.list);
+router.post('/notifikasi', checkRole(ROLES.PEMILIK, ROLES.ADMIN), controller.kirimNotifikasi);
 export default router;
 //# sourceMappingURL=piutang.routes.js.map

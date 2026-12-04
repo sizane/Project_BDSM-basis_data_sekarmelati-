@@ -5,7 +5,8 @@ const itemSchema = z.object({
     rincian_pesanan: zText('Rincian pesanan wajib diisi (maks. 200 karakter)', 200, { multiline: true }),
     kuantitas: z
         .number({
-        error: 'Kuantitas harus berupa bilangan bulat lebih dari 0',
+        required_error: 'Kuantitas harus berupa bilangan bulat lebih dari 0',
+        invalid_type_error: 'Kuantitas harus berupa bilangan bulat lebih dari 0',
     })
         .int({ message: ERRORS.VAL_QTY.message })
         .superRefine((v, ctx) => {
@@ -25,18 +26,19 @@ const itemSchema = z.object({
     }),
 });
 /**
- * POST /pesanan (TSD 3.3e). Body memakai array `items`, tetapi sp_catat_pesanan_baru
- * (TSD 5.1) baru menerima satu item per pesanan, sehingga dibatasi tepat 1 item.
- * Untuk multi-item: ubah SP agar menerima banyak item, lalu hapus .length(1) di bawah.
+ * POST /pesanan (TSD 3.3e). Body memakai array `items` (1 atau lebih item berbeda
+ * dalam satu pesanan) yang diteruskan ke sp_catat_pesanan_baru sebagai JSON.
  */
 export const createPesananBody = z.object({
     nama_customer: zText('Nama pelanggan wajib diisi (maks. 100 karakter)', 100),
     no_kontak: zPhone('Nomor kontak wajib diisi dengan benar'),
     items: z
         .array(itemSchema, {
-        error: 'Rincian pesanan wajib diisi',
+        required_error: 'Rincian pesanan wajib diisi',
+        invalid_type_error: 'Rincian pesanan wajib diisi',
     })
-        .length(1, 'Satu pesanan saat ini hanya dapat memuat satu item'),
+        .min(1, 'Minimal satu item pesanan wajib diisi')
+        .max(50, 'Maksimal 50 item per pesanan'),
     dp: zMoney({
         required: 'DP harus berupa angka',
         min: 'nonnegative',
@@ -47,7 +49,7 @@ export const createPesananBody = z.object({
 export const pesananIdParams = z.object({ id: zUuid('ID pesanan tidak valid') });
 export const listPesananQuery = z.object({
     search: zOptionalText('Kata kunci pencarian tidak valid', 100),
-    status_pesanan: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['Belum Lunas', 'Lunas'], { error: 'Status pesanan tidak valid' }).optional()),
+    status_pesanan: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['Belum Lunas', 'Lunas'], { errorMap: () => ({ message: 'Status pesanan tidak valid' }) }).optional()),
     ...paginationShape,
 });
 export const catatPembayaranBody = z.object({
@@ -58,7 +60,7 @@ export const catatPembayaranBody = z.object({
         negative: { message: 'Nominal pembayaran harus lebih besar dari Rp 0.', code: ERRORS.VAL_NOMINAL.code },
     }),
     jenis_pembayaran: z.enum(['DP', 'Cicilan', 'Pelunasan'], {
-        error: 'Pilih jenis pembayaran yang valid',
+        errorMap: () => ({ message: 'Pilih jenis pembayaran yang valid' }),
     }),
 });
 //# sourceMappingURL=pesanan.schema.js.map
