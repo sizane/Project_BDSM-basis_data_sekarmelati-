@@ -4,29 +4,12 @@ import { logger } from '../../utils/logger';
 import { sendPaginated, sendSuccess } from '../../utils/response';
 import { generateNotaPdf, type NotaPesananData } from '../laporan/pdf-generator.service';
 import type { CatatPembayaranBody, CreatePesananBody, ListPesananQuery } from './pesanan.schema';
-import { PesananService, pesananService as defaultPesananService } from './pesanan.service';
-import { SessionContext } from '../../middlewares/session-context';
+import * as pesananService from './pesanan.service';
 
-/**
- * PesananController: Controller berbasis OOP untuk modul Pesanan.
- * Memenuhi kriteria:
- * - AGREGASI: Meng-agregasikan PesananService via konstruktor / dependency injection.
- * - ASOSIASI: Mengonversi request Express menjadi SessionContext dan meneruskannya ke Service.
- * - ASYNC: Seluruh handler request bersifat asynchronous.
- */
-export class PesananController {
-  // --- AGREGASI: Menyimpan referensi ke instance PesananService ---
-  private readonly service: PesananService;
-
-  constructor(service?: PesananService) {
-    this.service = service ?? defaultPesananService;
-  }
-
-  // --- ASOSIASI: Membangun SessionContext dari objek Request Express ---
-  private extractSession(req: Request): SessionContext {
-    if (!req.user) throw new AppError(ERRORS.AUTH_REQUIRED);
-    return new SessionContext(req.user.adminId, req.user.username, req.clientIp, req.user.role);
-  }
+function requireUser(req: Request) {
+  if (!req.user) throw new AppError(ERRORS.AUTH_REQUIRED);
+  return req.user;
+}
 
 export async function list(req: Request, res: Response): Promise<void> {
   const { data, meta } = await pesananService.listPesanan(req.validated.query as ListPesananQuery);

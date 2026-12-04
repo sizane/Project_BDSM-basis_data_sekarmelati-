@@ -19,8 +19,3 @@ export async function create(req: Request, res: Response): Promise<void> {
   );
   sendSuccess(res, data, 'Pengeluaran berhasil dicatat', 201);
 }
-
-export const pengeluaranController = new PengeluaranController();
-
-export const list = pengeluaranController.list;
-export const create = pengeluaranController.create;

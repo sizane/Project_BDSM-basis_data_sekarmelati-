@@ -4,7 +4,6 @@ import { formatSqlDate, toSqlDate } from '../../utils/date';
 import { buildMeta, offsetOf } from '../../utils/response';
 import type { PaginationMeta } from '../../types/api-response';
 import type { ListTransaksiQuery } from './transaksi.schema';
-import { Transaksi } from '../pesanan/pesanan.service';
 
 interface RiwayatRow {
   pesanan_id: string;
