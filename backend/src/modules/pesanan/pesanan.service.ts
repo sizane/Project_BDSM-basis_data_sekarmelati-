@@ -97,7 +97,7 @@ export class PesananService {
       return this.detailService.getPesananDetail(pesananId);
     }
 
-    async createPesanan(body: CreatePesananBody, adminId: string, ip: string) {
+    async createPesanan(body: CreatePesananBody, adminId: string, ip: string, userAgent: string | null = null) {
       if (!body.items || body.items.length === 0) throw new AppError(ERRORS.VAL_REQUIRED);
 
       const total = body.items.reduce((sum, item) => sum + item.kuantitas * item.harga_per_item, 0);
@@ -113,6 +113,7 @@ export class PesananService {
         p.decimal('dp', body.dp),
         p.date('tenggat', toSqlDate(body.tenggat)),
         p.varchar('ip_address', ip, 45),
+        p.varchar('user_agent', userAgent, 500),
       ]);
 
       const row = result.recordset?.[0];
@@ -135,6 +136,7 @@ export class PesananService {
       body: CatatPembayaranBody,
       adminId: string,
       ip: string,
+      userAgent: string | null = null,
     ) {
       const result = await runProc(
         'sp_catat_pembayaran',
@@ -145,6 +147,7 @@ export class PesananService {
           p.decimal('jumlah', body.jumlah),
           p.varchar('jenis_pembayaran', body.jenis_pembayaran, 20),
           p.varchar('ip_address', ip, 45),
+          p.varchar('user_agent', userAgent, 500),
         ],
         [
           { name: 'result', type: sql.VarChar(30) },

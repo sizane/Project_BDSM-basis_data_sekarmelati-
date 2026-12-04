@@ -17,9 +17,10 @@ BEGIN
 
     BEGIN TRY
         DECLARE @ip VARCHAR(45) = ISNULL(CAST(SESSION_CONTEXT(N'ip_address') AS VARCHAR(45)), 'unknown');
+        DECLARE @ua VARCHAR(500) = CAST(SESSION_CONTEXT(N'user_agent') AS VARCHAR(500));
         DECLARE @min_dt DATETIME2 = CAST('0001-01-01' AS DATETIME2);
 
-        INSERT INTO dbo.audit_logs (admin_id, admin_username, action_type, resource_type, resource_id, old_values, new_values, ip_address)
+        INSERT INTO dbo.audit_logs (admin_id, admin_username, action_type, resource_type, resource_id, old_values, new_values, ip_address, user_agent)
         SELECT
             i.admin_id,
             i.username,
@@ -39,7 +40,8 @@ BEGIN
                  END AS hasil,
                  i.failed_login_count AS percobaan_gagal
              FOR JSON PATH, WITHOUT_ARRAY_WRAPPER),
-            @ip
+            @ip,
+            @ua
         FROM inserted i
         JOIN deleted d ON d.admin_id = i.admin_id
         WHERE i.last_login_at > ISNULL(d.last_login_at, @min_dt)

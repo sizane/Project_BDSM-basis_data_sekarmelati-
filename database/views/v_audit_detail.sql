@@ -10,6 +10,7 @@ SELECT
     resource_id,
     old_values,
     new_values,
-    ip_address
+    ip_address,
+    user_agent
 FROM dbo.audit_logs;
 GO

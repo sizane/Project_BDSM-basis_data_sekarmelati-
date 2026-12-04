@@ -40,7 +40,7 @@ async function isLocked(adminId: string): Promise<boolean> {
  * - Pesan gagal selalu generik (ERR-AUTH-02), tidak membedakan username salah / password salah / akun nonaktif.
  */
 export class AuthService {
-  async login(username: string, password: string, ip: string): Promise<LoginResult> {
+  async login(username: string, password: string, ip: string, userAgent: string | null = null): Promise<LoginResult> {
     const found = await runQuery<LoginRow>(
       `SELECT admin_id, username, password_hash, full_name, role, is_active, ${LOCK_CHECK_SQL} AS is_locked
          FROM dbo.admins
@@ -59,6 +59,7 @@ export class AuthService {
         resourceType: 'Autentikasi',
         newValues: { reason: 'username_tidak_dikenal' },
         ipAddress: ip,
+        userAgent,
       });
       throw new AppError(ERRORS.AUTH_INVALID);
     }
@@ -71,6 +72,7 @@ export class AuthService {
         resourceType: 'Autentikasi',
         newValues: { reason: 'akun_terkunci' },
         ipAddress: ip,
+        userAgent,
       });
       throw new AppError(ERRORS.LOCKED);
     }
@@ -83,6 +85,7 @@ export class AuthService {
           p.varchar('username', admin.username, 50),
           p.bit('success', false),
           p.varchar('ip_address', ip, 45),
+          p.varchar('user_agent', userAgent, 500),
         ]);
         if (await isLocked(admin.admin_id)) throw new AppError(ERRORS.LOCKED);
       } else {
@@ -93,6 +96,7 @@ export class AuthService {
           resourceType: 'Autentikasi',
           newValues: { reason: 'akun_nonaktif' },
           ipAddress: ip,
+          userAgent,
         });
       }
       throw new AppError(ERRORS.AUTH_INVALID);
@@ -102,6 +106,7 @@ export class AuthService {
       p.varchar('username', admin.username, 50),
       p.bit('success', true),
       p.varchar('ip_address', ip, 45),
+      p.varchar('user_agent', userAgent, 500),
     ]);
 
     const { token, expiresIn } = signToken({ adminId: admin.admin_id, role: admin.role, username: admin.username });
@@ -116,7 +121,7 @@ export class AuthService {
    * Logout: jti token dicatat ke revoked_tokens (dicek authenticate sampai token kedaluwarsa)
    * dan LOGOUT ditulis ke audit log. Token yang sudah lewat masa berlakunya dibersihkan sekalian.
    */
-  async logout(user: AuthUser, ip: string): Promise<void> {
+  async logout(user: AuthUser, ip: string, userAgent: string | null = null): Promise<void> {
     await runQuery(
       `BEGIN TRY
          IF NOT EXISTS (SELECT 1 FROM dbo.revoked_tokens WHERE jti = @jti)
@@ -139,6 +144,7 @@ export class AuthService {
       actionType: 'LOGOUT',
       resourceType: 'Autentikasi',
       ipAddress: ip,
+      userAgent,
     });
   }
 }

@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Alert } from '../../components/ui/Alert';
 import { Pagination } from '../../components/ui/Pagination';
 import { StatusBadge } from '../../components/ui/Badges';
 import { StateRow } from '../../components/ui/StateRow';
 import { useApiGet } from '../../hooks/useApiGet';
+import { getErrorMessage } from '../../lib/errors';
 import { formatRupiah, formatTanggal, todayWIB } from '../../lib/format';
-import type { PiutangRow } from '../../types/api';
+import { api } from '../../services/api';
+import type { ApiResponse, NotifikasiPiutangResult, PiutangRow } from '../../types/api';
 
 /** SCR-07: pesanan berstatus Belum Lunas. */
 export function PiutangPage() {
@@ -15,6 +18,8 @@ export function PiutangPage() {
   const [sort, setSort] = useState('sisa_terbesar');
   const [page, setPage] = useState(1);
   const today = todayWIB();
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState<{ kind: 'success' | 'info' | 'error'; text: string } | null>(null);
 
   const { data, meta, loading, error, reload } = useApiGet<PiutangRow[]>('/piutang', { search, sort, page, per_page: 15 });
   const rows = data ?? [];
@@ -25,9 +30,37 @@ export function PiutangPage() {
     setSearch(searchInput.trim());
   };
 
+  /** Kirim ringkasan piutang yang lewat tenggat / mendekati tenggat ke email pemilik. */
+  const onNotify = async () => {
+    setSending(true);
+    setNotice(null);
+    try {
+      const res = await api.post<ApiResponse<NotifikasiPiutangResult>>('/piutang/notifikasi');
+      const r = res.data.data;
+      setNotice(
+        r.terkirim
+          ? {
+              kind: 'success',
+              text: `Notifikasi terkirim ke ${r.penerima.join(', ')}: ${r.jumlah_pesanan} pesanan, total sisa ${formatRupiah(r.total_sisa_piutang)}.`,
+            }
+          : { kind: 'info', text: res.data.message },
+      );
+    } catch (err) {
+      setNotice({ kind: 'error', text: getErrorMessage(err, 'Gagal mengirim notifikasi. Silakan coba kembali.') });
+    } finally {
+      setSending(false);
+    }
+  };
+
   return (
     <div>
-      <div className="page-header"><h2>Daftar Piutang</h2></div>
+      <div className="page-header">
+        <h2>Daftar Piutang</h2>
+        <button type="button" className="btn btn-secondary" onClick={() => void onNotify()} disabled={sending}>
+          {sending ? 'Mengirim...' : 'Kirim notifikasi ke email pemilik'}
+        </button>
+      </div>
+      {notice && <Alert kind={notice.kind}>{notice.text}</Alert>}
 
       <form className="card filters" onSubmit={onSearch} role="search">
         <input type="search" className="form-input" placeholder="Cari nama pelanggan atau no. pesanan"

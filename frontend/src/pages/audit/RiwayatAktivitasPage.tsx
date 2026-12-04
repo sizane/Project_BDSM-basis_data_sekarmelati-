@@ -22,6 +22,7 @@ const LABEL_TINDAKAN: Record<string, string> = {
   ACCESS_DENIED: 'Akses ditolak',
   ADMIN_CREATED: 'Akun admin dibuat',
   ROLE_CHANGED: 'Peran admin diubah',
+  PIUTANG_NOTIFIED: 'Notifikasi piutang dikirim',
 };
 
 /** SCR-13 (khusus Pemilik): audit log hanya-baca, terbaru lebih dulu. */
@@ -85,10 +86,10 @@ export function RiwayatAktivitasPage() {
       <div className="table-container card flush">
         <table className="data-table">
           <thead>
-            <tr><th>Waktu (WIB)</th><th>Pengguna</th><th>Tindakan</th><th>Modul</th><th>IP</th><th><span className="sr-only">Detail</span></th></tr>
+            <tr><th>Waktu (WIB)</th><th>Pengguna</th><th>Tindakan</th><th>Modul</th><th>IP</th><th>Perangkat / Browser</th><th><span className="sr-only">Detail</span></th></tr>
           </thead>
           <tbody>
-            <StateRow cols={6} loading={loading} error={error} onRetry={reload} isEmpty={rows.length === 0}
+            <StateRow cols={7} loading={loading} error={error} onRetry={reload} isEmpty={rows.length === 0}
               emptyText="Tidak ada riwayat aktivitas yang ditemukan pada kriteria tersebut." />
             {!loading && !error && rows.map((r) => {
               const hasDetail = r.old_values !== null || r.new_values !== null;
@@ -100,6 +101,16 @@ export function RiwayatAktivitasPage() {
                     <td>{LABEL_TINDAKAN[r.action_type] ?? r.action_type}</td>
                     <td>{r.resource_type ?? '-'}</td>
                     <td>{r.ip_address}</td>
+                    <td title={r.user_agent ?? undefined}>
+                      {r.perangkat ? (
+                        <>
+                          <div>{r.perangkat.browser}</div>
+                          <div className="muted small">{r.perangkat.os} · {r.perangkat.device}</div>
+                        </>
+                      ) : (
+                        <span className="muted">Tidak tercatat</span>
+                      )}
+                    </td>
                     <td>
                       {hasDetail && (
                         <button type="button" className="btn btn-secondary btn-sm" aria-expanded={open === r.log_id}
@@ -111,7 +122,7 @@ export function RiwayatAktivitasPage() {
                   </tr>
                   {open === r.log_id && (
                     <tr className="detail-row">
-                      <td colSpan={6}>
+                      <td colSpan={7}>
                         {r.old_values !== null && (<><strong>Sebelum</strong><pre>{JSON.stringify(r.old_values, null, 2)}</pre></>)}
                         {r.new_values !== null && (<><strong>Sesudah</strong><pre>{JSON.stringify(r.new_values, null, 2)}</pre></>)}
                       </td>

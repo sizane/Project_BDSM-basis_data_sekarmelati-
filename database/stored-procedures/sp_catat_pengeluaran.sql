@@ -6,7 +6,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_catat_pengeluaran
     @kategori_pengeluaran VARCHAR(20),
     @jumlah DECIMAL(12, 2),
     @keterangan VARCHAR(255) = NULL,
-    @ip_address VARCHAR(45)
+    @ip_address VARCHAR(45),
+    @user_agent VARCHAR(500) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -29,6 +30,7 @@ BEGIN
     EXEC sys.sp_set_session_context @key = N'admin_id', @value = @admin_id;
     EXEC sys.sp_set_session_context @key = N'admin_username', @value = @admin_username;
     EXEC sys.sp_set_session_context @key = N'ip_address', @value = @ip_address;
+    EXEC sys.sp_set_session_context @key = N'user_agent', @value = @user_agent;
 
     BEGIN TRY
         DECLARE @new_id UNIQUEIDENTIFIER = NEWID();

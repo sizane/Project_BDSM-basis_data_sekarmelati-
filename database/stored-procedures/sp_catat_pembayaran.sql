@@ -12,7 +12,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_catat_pembayaran
     @result VARCHAR(30) OUTPUT,
     @pembayaran_id UNIQUEIDENTIFIER = NULL OUTPUT,
     @sisa_piutang_baru DECIMAL(12, 2) = NULL OUTPUT,
-    @status_pesanan VARCHAR(20) = NULL OUTPUT
+    @status_pesanan VARCHAR(20) = NULL OUTPUT,
+    @user_agent VARCHAR(500) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -35,6 +36,7 @@ BEGIN
     EXEC sys.sp_set_session_context @key = N'admin_id', @value = @admin_id;
     EXEC sys.sp_set_session_context @key = N'admin_username', @value = @admin_username;
     EXEC sys.sp_set_session_context @key = N'ip_address', @value = @ip_address;
+    EXEC sys.sp_set_session_context @key = N'user_agent', @value = @user_agent;
 
     BEGIN TRY
         BEGIN TRANSACTION;

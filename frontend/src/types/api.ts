@@ -185,5 +185,22 @@ export interface AuditLogItem {
   old_values: unknown;
   new_values: unknown;
   ip_address: string;
+  /** Header User-Agent mentah saat tindakan dilakukan; null/tidak ada untuk entri lama. */
+  user_agent?: string | null;
+  perangkat?: Perangkat | null;
   created_at: string;
+}
+
+export interface Perangkat {
+  browser: string;
+  os: string;
+  device: string;
+}
+
+/** Respons POST /piutang/notifikasi (penerima sudah disamarkan oleh backend). */
+export interface NotifikasiPiutangResult {
+  terkirim: boolean;
+  jumlah_pesanan: number;
+  total_sisa_piutang: number;
+  penerima: string[];
 }

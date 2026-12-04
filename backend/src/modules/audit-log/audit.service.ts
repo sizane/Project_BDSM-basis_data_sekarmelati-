@@ -4,6 +4,7 @@ import { escapeLike } from '../../utils/sanitizer';
 import { wibDayStart, wibNextDayStart } from '../../utils/date';
 import { buildMeta, offsetOf } from '../../utils/response';
 import { logger } from '../../utils/logger';
+import { parseUserAgent } from '../../utils/user-agent';
 import type { PaginationMeta } from '../../types/api-response';
 import type { JenisTindakan, ListAuditLogsQuery } from './audit.schema';
 
@@ -15,6 +16,7 @@ export interface AuditEntry {
   resourceId?: string | null;
   newValues?: Record<string, unknown> | null;
   ipAddress: string;
+  userAgent?: string | null;
 }
 
 const ACTION_PREDICATES: Record<JenisTindakan, string> = {
@@ -45,6 +47,7 @@ interface AuditRow {
   old_values: string | null;
   new_values: string | null;
   ip_address: string;
+  user_agent: string | null;
 }
 
 /**
@@ -63,6 +66,7 @@ export class AuditLogService {
         p.uuid('resource_id', entry.resourceId ?? null),
         p.nvarchar('new_values', entry.newValues ? JSON.stringify(entry.newValues) : null, sql.MAX),
         p.varchar('ip_address', entry.ipAddress, 45),
+        p.varchar('user_agent', entry.userAgent ?? null, 500),
       ]);
     } catch (err) {
       logger.error('Gagal menulis audit log', err, { actionType: entry.actionType });
@@ -78,6 +82,7 @@ export class AuditLogService {
       resourceType: 'Akses',
       newValues: { method: req.method, path: req.originalUrl.split('?')[0], required_roles: requiredRoles },
       ipAddress: req.clientIp,
+      userAgent: req.userAgent,
     });
   }
 
@@ -115,7 +120,7 @@ export class AuditLogService {
 
     const rows = await runQuery<AuditRow>(
       `SELECT log_id, created_at, admin_username, action_type, resource_type, resource_id,
-              old_values, new_values, ip_address
+              old_values, new_values, ip_address, user_agent
          FROM dbo.v_audit_detail
          ${whereSql}
         ORDER BY created_at DESC, log_id
@@ -133,6 +138,8 @@ export class AuditLogService {
         old_values: parseJson(r.old_values),
         new_values: parseJson(r.new_values),
         ip_address: r.ip_address,
+        user_agent: r.user_agent,
+        perangkat: parseUserAgent(r.user_agent),
         created_at: r.created_at.toISOString(),
       })),
       meta: buildMeta(query.page, query.per_page, total),

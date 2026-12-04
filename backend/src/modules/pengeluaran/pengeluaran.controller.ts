@@ -15,6 +15,7 @@ export async function create(req: Request, res: Response): Promise<void> {
     req.validated.body as CreatePengeluaranBody,
     req.user.adminId,
     req.clientIp,
+    req.userAgent,
   );
   sendSuccess(res, data, 'Pengeluaran berhasil dicatat', 201);
 }

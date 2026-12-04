@@ -89,6 +89,7 @@ export class AdminService {
         resourceId: adminId,
         newValues: { username: body.username, full_name: body.full_name, role: body.role },
         ipAddress: req.clientIp,
+        userAgent: req.userAgent,
       });
 
       return { admin_id: adminId, username: body.username, full_name: body.full_name, role: body.role };
@@ -127,6 +128,7 @@ export class AdminService {
       resourceId: id,
       newValues: { username: target.username, previous_role: target.role, role },
       ipAddress: req.clientIp,
+      userAgent: req.userAgent,
     });
 
     return toDto({ ...target, role });

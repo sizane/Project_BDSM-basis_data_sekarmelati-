@@ -23,6 +23,8 @@ declare global {
       user?: AuthUser;
       // IP klien (sudah dinormalisasi).
       clientIp: string;
+      // User-Agent klien (sudah dibersihkan, maks. 500 karakter) untuk audit log; null bila tidak ada.
+      userAgent: string | null;
       // Konteks yang dikirim ke SESSION_CONTEXT SQL Server.
       dbContext: DbContext;
       // Hasil parse Zod. req.query bersifat read-only di Express 5, jadi disimpan di sini.
