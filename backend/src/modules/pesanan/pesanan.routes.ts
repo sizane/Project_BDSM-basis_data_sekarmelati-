@@ -6,7 +6,7 @@ import * as controller from './pesanan.controller';
 import { catatPembayaranBody, createPesananBody, listPesananQuery, pesananIdParams, updatePesananBody } from './pesanan.schema';
 
 const router = Router();
-const semuaRole = checkRole(ROLES.PEMILIK, ROLES.ADMIN);
+const semuaRole = checkRole(ROLES.PEMILIK, ROLES.ADMIN, ROLES.KASIR);
 
 router.get('/', semuaRole, validate({ query: listPesananQuery }), controller.list);
 router.post('/', semuaRole, validate({ body: createPesananBody }), controller.create);

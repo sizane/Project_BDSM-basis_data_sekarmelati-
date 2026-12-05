@@ -130,7 +130,7 @@ export const swaggerSpec = {
             type: 'object',
             properties: {
               token: { type: 'string' }, expires_in: { type: 'integer', example: 86400 },
-              admin: { type: 'object', properties: { id: { type: 'string' }, full_name: { type: 'string' }, username: { type: 'string' }, role: { type: 'string', enum: ['Pemilik', 'Admin'] } } },
+              admin: { type: 'object', properties: { id: { type: 'string' }, full_name: { type: 'string' }, username: { type: 'string' }, role: { type: 'string', enum: ['Pemilik', 'Admin', 'Kasir'] } } },
             },
           }),
           401: errorResponse('ERR-AUTH-02: username atau password tidak valid'),
@@ -150,7 +150,7 @@ export const swaggerSpec = {
           type: 'object', required: ['username', 'password', 'full_name', 'role'],
           properties: {
             username: { type: 'string', minLength: 3, maxLength: 50 }, password: { type: 'string', minLength: 8 },
-            full_name: { type: 'string', maxLength: 100 }, role: { type: 'string', enum: ['Pemilik', 'Admin'] },
+            full_name: { type: 'string', maxLength: 100 }, role: { type: 'string', enum: ['Pemilik', 'Admin', 'Kasir'] },
           },
         } } } },
         responses: { 201: ok('Admin dibuat'), 401: e401, 403: e403, 409: errorResponse('ERR-CONFLICT-01: username sudah dipakai'), 422: e422 },
@@ -162,7 +162,7 @@ export const swaggerSpec = {
     '/admins/{id}/role': {
       patch: {
         tags: ['Admin'], summary: 'Ubah role (Pemilik)', security: secured, parameters: [idParam()],
-        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['role'], properties: { role: { type: 'string', enum: ['Pemilik', 'Admin'] } } } } } },
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['role'], properties: { role: { type: 'string', enum: ['Pemilik', 'Admin', 'Kasir'] } } } } } },
         responses: { 200: ok('Role diubah'), 401: e401, 403: e403, 404: errorResponse('ERR-NOTFOUND-03'), 409: errorResponse('ERR-CONFLICT-02: Pemilik terakhir') },
       },
     },

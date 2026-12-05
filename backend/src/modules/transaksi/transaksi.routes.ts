@@ -7,6 +7,6 @@ import { listTransaksiQuery } from './transaksi.schema';
 
 const router = Router();
 
-router.get('/', checkRole(ROLES.PEMILIK, ROLES.ADMIN), validate({ query: listTransaksiQuery }), controller.list);
+router.get('/', checkRole(ROLES.PEMILIK, ROLES.ADMIN, ROLES.KASIR), validate({ query: listTransaksiQuery }), controller.list);
 
 export default router;

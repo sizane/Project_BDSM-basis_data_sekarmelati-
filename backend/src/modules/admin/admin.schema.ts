@@ -3,7 +3,7 @@ import { ASSIGNABLE_ROLES } from '../../constants/roles';
 import { paginationShape, zText, zUuid } from '../../middlewares/validate';
 
 const roleEnum = z.enum(ASSIGNABLE_ROLES, {
-  errorMap: () => ({ message: 'Role harus Pemilik atau Admin' }),
+  errorMap: () => ({ message: 'Role harus Pemilik, Admin, atau Kasir' }),
 });
 
 export const adminIdParams = z.object({ id: zUuid('ID admin tidak valid') });

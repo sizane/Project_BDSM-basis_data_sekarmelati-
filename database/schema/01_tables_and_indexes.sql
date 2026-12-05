@@ -9,7 +9,7 @@ CREATE TABLE admins (
     username VARCHAR(50) NOT NULL CONSTRAINT UQ_admins_username UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     full_name VARCHAR(100) NOT NULL,
-    role VARCHAR(20) NOT NULL CONSTRAINT CK_admins_role CHECK (role IN ('Pemilik', 'Admin')),
+    role VARCHAR(20) NOT NULL CONSTRAINT CK_admins_role CHECK (role IN ('Pemilik', 'Admin', 'Kasir')),
     is_active BIT NOT NULL CONSTRAINT DF_admins_is_active DEFAULT 1,
     failed_login_count INT NOT NULL CONSTRAINT DF_admins_failed_count DEFAULT 0,
     locked_until DATETIME2 NULL,

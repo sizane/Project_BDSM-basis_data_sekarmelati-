@@ -5,7 +5,7 @@ import { validate } from '../../middlewares/validate';
 import * as controller from './piutang.controller';
 import { listPiutangQuery } from './piutang.schema';
 const router = Router();
-router.get('/', checkRole(ROLES.PEMILIK, ROLES.ADMIN), validate({ query: listPiutangQuery }), controller.list);
-router.post('/notifikasi', checkRole(ROLES.PEMILIK, ROLES.ADMIN), controller.kirimNotifikasi);
+router.get('/', checkRole(ROLES.PEMILIK, ROLES.ADMIN, ROLES.KASIR), validate({ query: listPiutangQuery }), controller.list);
+router.post('/notifikasi', checkRole(ROLES.PEMILIK, ROLES.ADMIN, ROLES.KASIR), controller.kirimNotifikasi);
 export default router;
 //# sourceMappingURL=piutang.routes.js.map

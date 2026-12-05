@@ -25,7 +25,6 @@ export class AuthService {
         if (!admin) {
             // Username tidak dikenal: tidak ada baris admins untuk di-UPDATE, jadi dicatat langsung.
             await compareAgainstDummy(password);
-            await clearActiveSession(user.adminId, user.jti);
             await tulisAuditLog({
                 adminId: null,
                 adminUsername: username,
@@ -38,7 +37,6 @@ export class AuthService {
             throw new AppError(ERRORS.AUTH_INVALID);
         }
         if (admin.is_locked === 1) {
-            await clearActiveSession(user.adminId, user.jti);
             await tulisAuditLog({
                 adminId: admin.admin_id,
                 adminUsername: admin.username,
@@ -63,7 +61,6 @@ export class AuthService {
                     throw new AppError(ERRORS.LOCKED);
             }
             else {
-                await clearActiveSession(user.adminId, user.jti);
                 await tulisAuditLog({
                     adminId: admin.admin_id,
                     adminUsername: admin.username,

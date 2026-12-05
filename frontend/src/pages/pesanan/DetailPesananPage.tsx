@@ -12,7 +12,7 @@ import type { PesananDetail } from '../../types/api';
 export function DetailPesananPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const canEdit = user?.role === 'Admin' || user?.role === 'Pemilik';
+  const canEdit = user?.role === 'Admin' || user?.role === 'Pemilik' || user?.role === 'Kasir';
   const flash = (useLocation().state as { flash?: string } | null)?.flash;
   const { data: d, loading, error, reload } = useApiGet<PesananDetail>(`/pesanan/${id}`);
   const [downloadingPdf, setDownloadingPdf] = useState(false);

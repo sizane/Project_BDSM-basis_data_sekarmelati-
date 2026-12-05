@@ -31,7 +31,7 @@ BEGIN
         username VARCHAR(50) NOT NULL CONSTRAINT UQ_admins_username UNIQUE,
         password_hash VARCHAR(255) NOT NULL,
         full_name VARCHAR(100) NOT NULL,
-        role VARCHAR(20) NOT NULL CONSTRAINT CK_admins_role CHECK (role IN ('Pemilik', 'Admin')),
+        role VARCHAR(20) NOT NULL CONSTRAINT CK_admins_role CHECK (role IN ('Pemilik', 'Admin', 'Kasir')),
         is_active BIT NOT NULL CONSTRAINT DF_admins_is_active DEFAULT 1,
         failed_login_count INT NOT NULL CONSTRAINT DF_admins_failed_count DEFAULT 0,
         locked_until DATETIME2 NULL,
@@ -997,8 +997,8 @@ GO
 
 -- >>> seeds/02_admins.sql
 -- Seed akun awal (HANYA UNTUK DEVELOPMENT / DEMO).
--- Password awal kedua akun: SekarMelati#2026  (bcrypt cost 12). GANTI sebelum production.
--- Pemilik = Sukamto, Admin = Emy (FSD 1.1).
+-- Password awal semua akun: SekarMelati#2026  (bcrypt cost 12). GANTI sebelum production.
+-- Pemilik = Sukamto, Admin = Emy (FSD 1.1), Kasir = Kasir.
 IF NOT EXISTS (SELECT 1 FROM dbo.admins WHERE username = 'sukamto')
     INSERT INTO dbo.admins (username, password_hash, full_name, role)
     VALUES ('sukamto', '$2b$12$s1BQEHcYrG5MtpzLFRfXreTY7n3n3SvTNMbdWw3EVjV2a7muyLa/2', 'Sukamto', 'Pemilik');
@@ -1006,6 +1006,10 @@ IF NOT EXISTS (SELECT 1 FROM dbo.admins WHERE username = 'sukamto')
 IF NOT EXISTS (SELECT 1 FROM dbo.admins WHERE username = 'emy')
     INSERT INTO dbo.admins (username, password_hash, full_name, role)
     VALUES ('emy', '$2b$12$grqvW1Xx9/CVXAyQ7VBsdeOEQYXVebRESrVvUQEIL87.ji5kj0nE.', 'Emy', 'Admin');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.admins WHERE username = 'kasir')
+    INSERT INTO dbo.admins (username, password_hash, full_name, role)
+    VALUES ('kasir', '$2b$12$grqvW1Xx9/CVXAyQ7VBsdeOEQYXVebRESrVvUQEIL87.ji5kj0nE.', 'Kasir', 'Kasir');
 GO
 
 

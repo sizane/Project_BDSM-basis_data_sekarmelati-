@@ -12,12 +12,14 @@ export declare const createAdminBody: z.ZodObject<{
     full_name: z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>, z.ZodString>;
     role: z.ZodEnum<{
         Admin: "Admin";
+        Kasir: "Kasir";
         Pemilik: "Pemilik";
     }>;
 }, z.core.$strip>;
 export declare const updateRoleBody: z.ZodObject<{
     role: z.ZodEnum<{
         Admin: "Admin";
+        Kasir: "Kasir";
         Pemilik: "Pemilik";
     }>;
 }, z.core.$strip>;

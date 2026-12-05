@@ -323,3 +323,26 @@ describe('fitur baru: line chart dashboard, toggle sidebar, dan notifikasi sesi 
     expect(sessionStorage.getItem('auth_notice')).toBeNull();
   });
 });
+
+describe('role Kasir', () => {
+  it('Kasir dapat mengakses dashboard & pesanan, namun menu pengeluaran dan laporan disembunyikan', async () => {
+    loginAs('Kasir');
+    mockApi({ 'GET /dashboard/summary': ok(summary) });
+    renderAt('/dashboard');
+    expect(await screen.findByText('Statistik Pemasukan Harian')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pesanan' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Daftar Piutang' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Riwayat Transaksi' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Pengeluaran' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Laporan Laba/Rugi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ekspor Laporan' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Tambah pengeluaran' })).not.toBeInTheDocument();
+  });
+
+  it('Kasir ditolak saat membuka halaman Pengeluaran atau Laporan', async () => {
+    loginAs('Kasir');
+    mockApi({});
+    renderAt('/pengeluaran');
+    expect(await screen.findByText('Anda tidak memiliki izin untuk mengakses halaman ini.')).toBeInTheDocument();
+  });
+});
