@@ -7,7 +7,7 @@ export declare class AdminService {
             admin_id: string;
             username: string;
             full_name: string;
-            role: "Admin" | "Pemilik";
+            role: "Admin" | "Kasir" | "Pemilik";
             is_active: boolean;
             last_login_at: string | null;
             created_at: string;
@@ -19,7 +19,7 @@ export declare class AdminService {
         admin_id: string;
         username: string;
         full_name: string;
-        role: "Admin" | "Pemilik";
+        role: "Admin" | "Kasir" | "Pemilik";
         is_active: boolean;
         last_login_at: string | null;
         created_at: string;
@@ -28,13 +28,13 @@ export declare class AdminService {
         admin_id: string;
         username: string;
         full_name: string;
-        role: "Admin" | "Pemilik";
+        role: "Admin" | "Kasir" | "Pemilik";
     }>;
     updateRole(req: Request, id: string, role: AssignableRole): Promise<{
         admin_id: string;
         username: string;
         full_name: string;
-        role: "Admin" | "Pemilik";
+        role: "Admin" | "Kasir" | "Pemilik";
         is_active: boolean;
         last_login_at: string | null;
         created_at: string;
@@ -45,7 +45,7 @@ export declare const listAdmins: (query: ListAdminsQuery) => Promise<{
         admin_id: string;
         username: string;
         full_name: string;
-        role: "Admin" | "Pemilik";
+        role: "Admin" | "Kasir" | "Pemilik";
         is_active: boolean;
         last_login_at: string | null;
         created_at: string;
@@ -56,7 +56,7 @@ export declare const getAdmin: (req: Request, id: string) => Promise<{
     admin_id: string;
     username: string;
     full_name: string;
-    role: "Admin" | "Pemilik";
+    role: "Admin" | "Kasir" | "Pemilik";
     is_active: boolean;
     last_login_at: string | null;
     created_at: string;
@@ -65,13 +65,13 @@ export declare const createAdmin: (req: Request, body: CreateAdminBody) => Promi
     admin_id: string;
     username: string;
     full_name: string;
-    role: "Admin" | "Pemilik";
+    role: "Admin" | "Kasir" | "Pemilik";
 }>;
 export declare const updateRole: (req: Request, id: string, role: AssignableRole) => Promise<{
     admin_id: string;
     username: string;
     full_name: string;
-    role: "Admin" | "Pemilik";
+    role: "Admin" | "Kasir" | "Pemilik";
     is_active: boolean;
     last_login_at: string | null;
     created_at: string;

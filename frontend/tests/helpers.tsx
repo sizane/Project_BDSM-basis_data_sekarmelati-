@@ -25,9 +25,14 @@ export function mockApi(routes: Record<string, Out>) {
   api.defaults.adapter = adapter;
 }
 
-export function loginAs(role: 'Pemilik' | 'Admin') {
+export function loginAs(role: 'Pemilik' | 'Admin' | 'Kasir') {
+  const userMap = {
+    Pemilik: { username: 'sukamto', full_name: 'Sukamto' },
+    Admin: { username: 'emy', full_name: 'Emy' },
+    Kasir: { username: 'kasir', full_name: 'Kasir' },
+  };
   localStorage.setItem('token', 't');
-  localStorage.setItem('user', JSON.stringify({ admin_id: 'a1', username: role === 'Pemilik' ? 'sukamto' : 'emy', full_name: role === 'Pemilik' ? 'Sukamto' : 'Emy', role }));
+  localStorage.setItem('user', JSON.stringify({ admin_id: 'a1', ...userMap[role], role }));
 }
 
 export function renderAt(path: string) {

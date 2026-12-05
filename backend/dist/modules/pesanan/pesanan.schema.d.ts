@@ -15,6 +15,17 @@ export declare const createPesananBody: z.ZodObject<{
     tenggat: z.ZodString;
 }, z.core.$strip>;
 export type CreatePesananBody = z.infer<typeof createPesananBody>;
+export declare const updatePesananBody: z.ZodObject<{
+    nama_customer: z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>, z.ZodString>;
+    no_kontak: z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>, z.ZodString>;
+    items: z.ZodArray<z.ZodObject<{
+        rincian_pesanan: z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>, z.ZodString>;
+        kuantitas: z.ZodNumber;
+        harga_per_item: z.ZodNumber;
+    }, z.core.$strip>>;
+    tenggat: z.ZodString;
+}, z.core.$strip>;
+export type UpdatePesananBody = z.infer<typeof updatePesananBody>;
 export declare const pesananIdParams: z.ZodObject<{
     id: z.ZodString;
 }, z.core.$strip>;

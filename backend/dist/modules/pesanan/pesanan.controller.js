@@ -21,6 +21,11 @@ export async function create(req, res) {
     const data = await pesananService.createPesanan(req.validated.body, user.adminId, req.clientIp, req.userAgent);
     sendSuccess(res, data, 'Pesanan berhasil dibuat', 201);
 }
+export async function update(req, res) {
+    requireUser(req);
+    const data = await pesananService.updatePesanan(req.validated.params.id, req.validated.body, req.dbContext);
+    sendSuccess(res, data, 'Pesanan berhasil diperbarui');
+}
 export async function catatPembayaran(req, res) {
     const user = requireUser(req);
     const data = await pesananService.catatPembayaran(req.validated.params.id, req.validated.body, user.adminId, req.clientIp, req.userAgent);

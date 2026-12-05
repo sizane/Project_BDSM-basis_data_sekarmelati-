@@ -86,10 +86,10 @@ export class AdminService {
             throw new AppError(ERRORS.NOT_FOUND_ADMIN);
         if (target.role === role)
             return toDto(target); // tidak ada perubahan
-        // Guard di dalam UPDATE: Pemilik aktif terakhir tidak boleh diturunkan menjadi Admin.
+        // Guard di dalam UPDATE: Pemilik aktif terakhir tidak boleh diturunkan menjadi role lain.
         const upd = await runQuery(`UPDATE dbo.admins SET role = @role
         WHERE admin_id = @id
-          AND NOT (role = 'Pemilik' AND @role = 'Admin' AND is_active = 1
+          AND NOT (role = 'Pemilik' AND @role <> 'Pemilik' AND is_active = 1
                    AND (SELECT COUNT(*) FROM dbo.admins WHERE role = 'Pemilik' AND is_active = 1) <= 1);
        SELECT @@ROWCOUNT AS affected;`, [p.uuid('id', id), p.varchar('role', role, 20)], req.dbContext);
         if ((upd.recordset[0]?.affected ?? 0) === 0)

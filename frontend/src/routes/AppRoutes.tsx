@@ -33,20 +33,20 @@ export function AppRoutes() {
               <Route path="/pesanan" element={<PesananListPage />} />
               <Route path="/pesanan/tambah" element={<TambahPesananPage />} />
               <Route path="/pesanan/:id" element={<DetailPesananPage />} />
+              <Route path="/pesanan/:id/edit" element={<EditPesananPage />} />
               <Route path="/pesanan/:id/pembayaran" element={<CatatPembayaranPage />} />
               <Route path="/piutang" element={<PiutangPage />} />
               <Route path="/riwayat-transaksi" element={<RiwayatTransaksiPage />} />
-              <Route path="/pengeluaran" element={<PengeluaranPage />} />
-              <Route path="/pengeluaran/tambah" element={<TambahPengeluaranPage />} />
-              <Route path="/laporan/laba-rugi" element={<LabaRugiPage />} />
-              <Route path="/laporan/ekspor" element={<EksporLaporanPage />} />
               <Route path="/health" element={<SystemHealthPage />} />
             </Route>
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['Pemilik', 'Admin']} />}>
             <Route element={<MainLayout />}>
-              <Route path="/pesanan/:id/edit" element={<EditPesananPage />} />
+              <Route path="/pengeluaran" element={<PengeluaranPage />} />
+              <Route path="/pengeluaran/tambah" element={<TambahPengeluaranPage />} />
+              <Route path="/laporan/laba-rugi" element={<LabaRugiPage />} />
+              <Route path="/laporan/ekspor" element={<EksporLaporanPage />} />
             </Route>
           </Route>
 

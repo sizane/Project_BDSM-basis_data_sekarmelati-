@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Alert } from '../../components/ui/Alert';
+import { useAuth } from '../../context/AuthContext';
 import { useApiGet } from '../../hooks/useApiGet';
 import { formatRupiah, NAMA_BULAN } from '../../lib/format';
 import type { DashboardSummary } from '../../types/api';
@@ -20,6 +21,8 @@ function formatYAxisRupiah(value: number): string {
 }
 
 export function DashboardPage() {
+  const { user } = useAuth();
+  const canAccessPengeluaranDanLaporan = user?.role === 'Pemilik' || user?.role === 'Admin';
   const { data, loading, error, reload } = useApiGet<DashboardSummary>('/dashboard/summary');
   const periode = data ? `${NAMA_BULAN[data.bulan - 1]} ${data.tahun}` : '';
   const rugi = (data?.total_laba_rugi_bulan_ini ?? 0) < 0;
@@ -37,7 +40,9 @@ export function DashboardPage() {
         </div>
         <div className="toolbar">
           <Link to="/pesanan/tambah" className="btn btn-primary">Tambah pesanan</Link>
-          <Link to="/pengeluaran/tambah" className="btn btn-secondary">Tambah pengeluaran</Link>
+          {canAccessPengeluaranDanLaporan && (
+            <Link to="/pengeluaran/tambah" className="btn btn-secondary">Tambah pengeluaran</Link>
+          )}
         </div>
       </div>
 
@@ -52,12 +57,14 @@ export function DashboardPage() {
           <div className="stat-label">Total piutang aktif</div>
           <div className="stat-value">{loading ? '...' : formatRupiah(data?.total_piutang_aktif ?? 0)}</div>
         </Link>
-        <Link to="/laporan/laba-rugi" className="stat-card stat-link">
-          <div className="stat-label">{rugi ? 'Rugi bersih bulan ini' : 'Laba bersih bulan ini'}</div>
-          <div className="stat-value" style={{ color: rugi ? 'var(--danger-text)' : 'var(--status-lunas-text)' }}>
-            {loading ? '...' : formatRupiah(data?.total_laba_rugi_bulan_ini ?? 0)}
-          </div>
-        </Link>
+        {canAccessPengeluaranDanLaporan && (
+          <Link to="/laporan/laba-rugi" className="stat-card stat-link">
+            <div className="stat-label">{rugi ? 'Rugi bersih bulan ini' : 'Laba bersih bulan ini'}</div>
+            <div className="stat-value" style={{ color: rugi ? 'var(--danger-text)' : 'var(--status-lunas-text)' }}>
+              {loading ? '...' : formatRupiah(data?.total_laba_rugi_bulan_ini ?? 0)}
+            </div>
+          </Link>
+        )}
       </div>
 
       <section className="card" style={{ marginTop: '1.5rem', padding: '1.5rem' }} aria-label="Statistik Pemasukan">

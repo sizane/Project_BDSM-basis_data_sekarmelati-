@@ -47,15 +47,21 @@ export function MainLayout() {
           <NavLink to="/pesanan" className={linkClass}>Pesanan</NavLink>
           <NavLink to="/piutang" className={linkClass}>Daftar Piutang</NavLink>
           <NavLink to="/riwayat-transaksi" className={linkClass}>Riwayat Transaksi</NavLink>
-          <NavLink to="/pengeluaran" className={linkClass}>Pengeluaran</NavLink>
-          <NavLink to="/laporan/laba-rugi" className={linkClass}>Laporan Laba/Rugi</NavLink>
+          {(user?.role === 'Pemilik' || user?.role === 'Admin') && (
+            <>
+              <NavLink to="/pengeluaran" className={linkClass}>Pengeluaran</NavLink>
+              <NavLink to="/laporan/laba-rugi" className={linkClass}>Laporan Laba/Rugi</NavLink>
+            </>
+          )}
           {user?.role === 'Pemilik' && (
             <>
               <NavLink to="/laporan/level-utang" className={linkClass}>Laporan Level Utang</NavLink>
               <NavLink to="/riwayat-aktivitas" className={linkClass}>Riwayat Aktivitas</NavLink>
             </>
           )}
-          <NavLink to="/laporan/ekspor" className={linkClass}>Ekspor Laporan</NavLink>
+          {(user?.role === 'Pemilik' || user?.role === 'Admin') && (
+            <NavLink to="/laporan/ekspor" className={linkClass}>Ekspor Laporan</NavLink>
+          )}
         </nav>
       </aside>
 

@@ -91,6 +91,93 @@ export class PesananService {
             status_pesanan: row.status_pesanan,
         };
     }
+    async updatePesanan(pesananId, body, dbContext) {
+        if (!body.items || body.items.length === 0)
+            throw new AppError(ERRORS.VAL_REQUIRED);
+        const total = body.items.reduce((sum, item) => sum + item.kuantitas * item.harga_per_item, 0);
+        if (total > MAX_RUPIAH)
+            throw new AppError(ERRORS.VAL_TOO_LARGE);
+        const existingRes = await runQuery(`SELECT p.pesanan_id, p.no_pesanan, p.tanggal_masuk, p.tanggal_lunas,
+                ISNULL(SUM(b.jumlah), 0) AS total_dibayar,
+                MAX(b.tanggal_bayar) AS max_tanggal_bayar
+           FROM dbo.pesanan p
+           LEFT JOIN dbo.pembayaran b ON b.pesanan_id = p.pesanan_id
+          WHERE p.pesanan_id = @id
+          GROUP BY p.pesanan_id, p.no_pesanan, p.tanggal_masuk, p.tanggal_lunas`, [p.uuid('id', pesananId)]);
+        const existing = existingRes.recordset[0];
+        if (!existing)
+            throw new AppError(ERRORS.NOT_FOUND_PESANAN);
+        const tanggalMasukStr = formatSqlDate(existing.tanggal_masuk);
+        if (tanggalMasukStr && body.tenggat < tanggalMasukStr) {
+            throw new AppError(ERRORS.VAL_DUE_DATE);
+        }
+        const totalDibayar = Number(existing.total_dibayar);
+        if (total < totalDibayar) {
+            throw new AppError(ERRORS.VAL_DP_EXCEEDS, 'Total harga baru tidak boleh kurang dari jumlah yang sudah dibayar.');
+        }
+        const isLunas = totalDibayar >= total;
+        const newStatus = isLunas ? 'Lunas' : 'Belum Lunas';
+        const newTanggalLunas = isLunas
+            ? (existing.tanggal_lunas ?? existing.max_tanggal_bayar ?? null)
+            : null;
+        await runQuery(`BEGIN TRY
+           BEGIN TRANSACTION;
+
+           DECLARE @customer_id UNIQUEIDENTIFIER;
+           SELECT @customer_id = customer_id
+             FROM dbo.customers
+            WHERE nama_customer = @nama_customer AND no_kontak = @no_kontak;
+
+           IF @customer_id IS NULL
+           BEGIN
+             SET @customer_id = NEWID();
+             INSERT INTO dbo.customers (customer_id, nama_customer, no_kontak)
+             VALUES (@customer_id, @nama_customer, @no_kontak);
+           END
+
+           UPDATE dbo.pesanan
+              SET customer_id = @customer_id,
+                  tenggat = @tenggat,
+                  harga_total = @harga_total,
+                  status_pesanan = @status_pesanan,
+                  tanggal_lunas = @tanggal_lunas
+            WHERE pesanan_id = @pesanan_id;
+
+           DELETE FROM dbo.item_pesanan WHERE pesanan_id = @pesanan_id;
+
+           INSERT INTO dbo.item_pesanan (pesanan_id, rincian_pesanan, jumlah, harga_per_item)
+           SELECT @pesanan_id, rincian_pesanan, kuantitas, harga_per_item
+             FROM OPENJSON(@items_json)
+             WITH (
+               rincian_pesanan VARCHAR(200) '$.rincian_pesanan',
+               kuantitas INT '$.kuantitas',
+               harga_per_item DECIMAL(12, 2) '$.harga_per_item'
+             );
+
+           COMMIT TRANSACTION;
+         END TRY
+         BEGIN CATCH
+           IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+           THROW;
+         END CATCH;`, [
+            p.uuid('pesanan_id', pesananId),
+            p.varchar('nama_customer', body.nama_customer, 100),
+            p.varchar('no_kontak', body.no_kontak, 20),
+            p.date('tenggat', toSqlDate(body.tenggat)),
+            p.decimal('harga_total', total),
+            p.varchar('status_pesanan', newStatus, 20),
+            p.date('tanggal_lunas', newTanggalLunas),
+            p.nvarchar('items_json', JSON.stringify(body.items), sql.MAX),
+        ], dbContext);
+        return {
+            pesanan_id: existing.pesanan_id,
+            no_pesanan: existing.no_pesanan,
+            harga_total: total,
+            total_dibayar: totalDibayar,
+            sisa_piutang: Math.max(0, total - totalDibayar),
+            status_pesanan: newStatus,
+        };
+    }
     async catatPembayaran(pesananId, body, adminId, ip, userAgent = null) {
         const result = await runProc('sp_catat_pembayaran', [
             p.uuid('pesanan_id', pesananId),
@@ -129,5 +216,6 @@ const pesananService = new PesananService();
 export const listPesanan = pesananService.listPesanan.bind(pesananService);
 export const getPesananDetail = pesananService.getPesananDetail.bind(pesananService);
 export const createPesanan = pesananService.createPesanan.bind(pesananService);
+export const updatePesanan = pesananService.updatePesanan.bind(pesananService);
 export const catatPembayaran = pesananService.catatPembayaran.bind(pesananService);
 //# sourceMappingURL=pesanan.service.js.map

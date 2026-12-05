@@ -15,7 +15,7 @@ export interface ApiResponse<T = unknown> {
   meta?: Meta;
 }
 
-export type Role = 'Pemilik' | 'Admin';
+export type Role = 'Pemilik' | 'Admin' | 'Kasir';
 
 export interface User {
   admin_id: string;
